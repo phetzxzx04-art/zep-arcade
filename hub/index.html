@@ -38,7 +38,7 @@ body:has(#load:not([hidden])) :is(header,main){visibility:hidden}
 @keyframes drop{from{transform:translateY(-60vh)}}
 </style>
 <canvas id="bg"></canvas>
-<small style="position:fixed;right:8px;bottom:6px;opacity:.7;z-index:9">v4</small>
+<small style="position:fixed;right:8px;bottom:6px;opacity:.7;z-index:9">v5</small>
 <button id="mute">เสียง: เปิด</button>
 <div id="load"><img src="/hub/logo.png" alt="ZEP"><h1>ARCADE CABINET</h1><button id="coin">หยอดเหรียญเพื่อเริ่ม</button><div id="bar" hidden></div><p id="msg" aria-live="polite"></p></div>
 <header><img src="/hub/logo.png" alt="ZEP"><h1>ZEP Arcade cabinet</h1><p>เลือกตู้ที่อยากเล่น</p></header>
@@ -48,6 +48,11 @@ body:has(#load:not([hidden])) :is(header,main){visibility:hidden}
 </main>
 <script>
 const $=s=>document.querySelector(s);
+// เปิดใน Discord: ต้องแจ้ง ready ไม่งั้นค้างหน้าโหลด
+if(new URLSearchParams(location.search).has('frame_id'))(async()=>{
+  const {DiscordSDK}=await import('/uno/sdk.js'),{id}=await (await fetch('/config')).json();
+  await new DiscordSDK(id).ready();
+})().catch(e=>console.error('Discord',e));
 let ac,vol,muted=false;
 try{muted=localStorage.zmute==='1'}catch{}
 // เสียง 8 บิตสังเคราะห์เอง
