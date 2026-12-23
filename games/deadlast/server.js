@@ -1,4 +1,5 @@
 import express from 'express';
+import {relayVoice} from './voice-server.js';
 import { createServer } from 'http';
 import { Server } from 'socket.io';
 
@@ -137,7 +138,14 @@ function checkDone() {
   else if (G.phase === 'showdown' && alive().every(p => p.show)) settle();
 }
 
+let vid = 0;
 io.on('connection', s => {
+  // เสียงไมค์: ส่งต่อให้ทุกคนในห้องยกเว้นคนพูด
+  const voiceFrom = { vid: ++vid };
+  s.on('v', raw => {
+    if (!Buffer.isBuffer(raw)) return;
+    relayVoice(voiceFrom, raw, [...io.sockets.sockets.values()].filter(o => o !== s).map(o => ({ bufferedAmount: 0, send: d => o.volatile.emit('v', d) })));
+  });
   s.data.token = String(s.handshake.auth.token || s.id);
   const me = () => G.players.find(p => p.token === s.data.token);
   const host = () => me() && me() === hostP();
@@ -151,10 +159,6 @@ io.on('connection', s => {
     const keep = G.players; reset(); votes = {}; targets = []; queue = []; struck = [];
     G.players = keep.map(p => ({ ...p, alive: true, gold: [], vote: null, show: null, choices: [] }));
   });
-  s.broadcast.emit('peer', s.id);
-  s.on('peers', ack => typeof ack === 'function' && ack([...io.sockets.sockets.keys()].filter(i => i !== s.id)));
-  s.on('rtc', ({ to, description, candidate } = {}) => io.sockets.sockets.get(to)?.emit('rtc', { from: s.id, description, candidate }));
-  s.on('disconnect', () => io.emit('left', s.id));
   on('vote', v => {
     const p = me();
     if (G.phase !== 'vote' || !p?.alive) return;

@@ -1,3 +1,4 @@
+import {createVoice} from './voice.js';
 import {DiscordSDK} from '@discord/embedded-app-sdk';
 const ROLES={thief:['หนูตัวจี้ด','ขโมยชีสตอนตื่น เล่น 5 คนขึ้นไปเลือกพวกได้ 1 คน'],knight:['หนูอัศวิน','ไม่ถูกทำให้เป็นพวกของหัวขโมย'],
 king:['หนูราชา','โหวตได้ 2 เสียง'],sheriff:['หนูนายอำเภอ','ตื่นได้อีกครั้งหลังเวลาเดิม 3 ชั่วโมง'],
@@ -45,15 +46,18 @@ const send=o=>ws?.readyState===1&&ws.send(JSON.stringify(o));
 
 function connect(){
   ws=new WebSocket(new URL('ws',location.href).href.replace(/^http/,'ws'));
-  ws.onopen=()=>send({t:'join',...me,av});
-  ws.onmessage=e=>{const m=JSON.parse(e.data);if(m.rtc)return signal(m.rtc).catch(()=>{});if(m.reset)return drop(m.reset);if(m.error){app.textContent=m.error+' กำลังรอรอบถัดไป…';setTimeout(()=>ws.close(),3000);return}
-    S=m;if(S.phase!==phase){if(phase)tune([392,523,659]);phase=S.phase;sel=[]}render();chat();voice()};
-  ws.onclose=e=>{Object.keys(peers).forEach(drop);mic&&mic.getTracks().forEach(t=>t.stop());mic=null;$('#mic').textContent='ไมค์: ปิด';if(e.code===4000)app.textContent='เปิดเกมนี้ในหน้าต่างอื่นแล้ว';else setTimeout(connect,1500)};
+  ws.binaryType='arraybuffer';
+  ws.onopen=()=>{send({t:'join',...me,av});if(mb.classList.contains('on'))send({t:'mic',on:true})};
+  ws.onmessage=e=>{if(typeof e.data!=='string')return voice.hear(e.data);const m=JSON.parse(e.data);if(m.reset)return;if(m.error){app.textContent=m.error+' กำลังรอรอบถัดไป…';setTimeout(()=>ws.close(),3000);return}
+    S=m;if(S.phase!==phase){if(phase)tune([392,523,659]);phase=S.phase;sel=[]}render();chat();mb.classList.toggle('quiet',S.phase==='night'&&!S.you.dead)};
+  ws.onclose=e=>{if(e.code===4000)app.textContent='เปิดเกมนี้ในหน้าต่างอื่นแล้ว';else setTimeout(connect,1500)};
 }
 
-let mic=null,seen=0;const peers={};
-// เบราว์เซอร์อาจบล็อกเสียงจนกว่าผู้ใช้จะแตะหน้าจอ: ลองเล่นใหม่ทุกครั้งที่แตะ
-addEventListener('click',()=>Object.values(peers).forEach(x=>x.audio.srcObject&&x.audio.play().catch(()=>{})),true);
+let seen=0;
+const voice=createVoice(()=>ws),mb=document.getElementById('mic');
+document.getElementById('tools').append(mb);
+// แจ้งเพื่อนในห้องว่าเปิด/ปิดไมค์
+let micOn=false;new MutationObserver(()=>{const on=mb.classList.contains('on');if(on!==micOn){micOn=on;send({t:'mic',on})}}).observe(mb,{attributes:true,attributeFilter:['class']});
 function chat(){
   const c=S.chat,open=$('#chat').className==='show';
   $('#ct').textContent=S.you.dead?'แชทวิญญาณ':S.phase==='night'?'กลางคืน ห้ามคุย':'แชทคนเป็น';
@@ -61,43 +65,6 @@ function chat(){
   $('#log').scrollTop=1e6;
   const key=JSON.stringify(c);if(open){seen=key;$('#new').textContent=''}else if(c.length&&key!==seen)$('#new').textContent='●';
 }
-function drop(id){const x=peers[id];if(x){x.pc.close();x.audio.remove();delete peers[id]}}
-function peer(id){
-  if(peers[id])return peers[id];
-  const pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'}]}),audio=document.createElement('audio');
-  audio.autoplay=true;document.body.append(audio);
-  const x=peers[id]={pc,audio,making:false};
-  pc.onicecandidate=e=>e.candidate&&send({t:'rtc',to:id,data:{ice:e.candidate}});
-  pc.ontrack=e=>{audio.srcObject=e.streams[0];voice()};
-  pc.onnegotiationneeded=async()=>{try{x.making=true;await pc.setLocalDescription();send({t:'rtc',to:id,data:{sdp:pc.localDescription}})}finally{x.making=false}};
-  return x;
-}
-async function signal({from,data}){
-  const x=peer(from),pc=x.pc,polite=+S.you.id<+from;
-  if(data.sdp){
-    if(data.sdp.type==='offer'&&!polite&&(x.making||pc.signalingState!=='stable'))return;
-    await pc.setRemoteDescription(data.sdp);
-    if(data.sdp.type==='offer'){await pc.setLocalDescription();send({t:'rtc',to:from,data:{sdp:pc.localDescription}})}
-  }else await pc.addIceCandidate(data.ice).catch(()=>{});
-}
-function voice(){
-  const night=S.phase==='night';
-  if(mic)mic.getTracks().forEach(t=>t.enabled=!night||S.you.dead);
-  for(const p of S.players){
-    if(p.id===S.you.id)continue;
-    if(!p.on){drop(p.id);continue}
-    if(mic){const {pc}=peer(p.id);if(!pc.getSenders().some(s=>s.track))mic.getTracks().forEach(t=>pc.addTrack(t,mic))}
-    if(peers[p.id])peers[p.id].audio.muted=p.dead?!S.you.dead:night;
-  }
-}
-async function toggleMic(){
-  if(!S)return alertBox('เข้าเล่นก่อนแล้วค่อยเปิดไมค์');
-  if(me.discord)return alertBox('ใน Discord ให้คุยผ่านห้องเสียง');
-  if(mic){mic.getTracks().forEach(t=>t.stop());mic=null;Object.keys(peers).forEach(id=>peers[id].pc.getSenders().forEach(s=>s.track&&peers[id].pc.removeTrack(s)))}
-  else try{mic=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}})}catch{return alertBox('เปิดไมค์ไม่ได้ กรุณาอนุญาตการใช้ไมค์')}
-  $('#mic').textContent='ไมค์: '+(mic?'เปิด':'ปิด');send({t:'mic',on:!!mic});voice();
-}
-const alertBox=t=>{$('#mic').textContent=t};
 function say(){const i=$('#msg');send({t:'chat',text:i.value});i.value=''}
 $('#msg').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)say()};
 
@@ -148,7 +115,6 @@ document.onclick=e=>{
   else if(a.startsWith('p:')){const id=a.slice(2),max=S.phase==='night'&&S.you.role==='seer'?2:1;sel=sel.includes(id)?sel.filter(x=>x!==id):[...sel,id].slice(-max);render()}
   else if(a==='chat'){$('#chat').classList.toggle('show');if(S)chat()}
   else if(a==='say')say();
-  else if(a==='mic')toggleMic();
   else if(a==='night')send({t:'night',pick:sel});
   else if(a==='vote')send({t:'vote',id:sel[0]});
   else send({t:a});

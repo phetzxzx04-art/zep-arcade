@@ -1,0 +1,4 @@
+{"name":"setthi-asean","version":"1.0.0","type":"module",
+"scripts":{"build":"esbuild client.js --bundle --minify --loader:.woff2=dataurl --loader:.woff=dataurl --outfile=public/bundle.js","start":"node server.js"},
+"dependencies":{"@discord/embedded-app-sdk":"^1.4.0","esbuild":"^0.23.0","@fontsource/mitr":"^5.0.0","ws":"^8.18.0"},
+"engines":{"node":">=18"}}

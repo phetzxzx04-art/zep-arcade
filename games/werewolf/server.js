@@ -2,6 +2,7 @@ import express from 'express';
 import http from 'http';
 import {WebSocketServer} from 'ws';
 import {randomUUID} from 'crypto';
+import {relayVoice} from './voice-server.js';
 import {buildSync} from 'esbuild';
 
 buildSync({stdin:{contents:"export {DiscordSDK} from '@discord/embedded-app-sdk'",resolveDir:'.'},bundle:true,format:'esm',outfile:'public/discord-sdk.js'});
@@ -133,9 +134,11 @@ function send(g){
   g.players.forEach(p=>p.ws?.send(JSON.stringify(view(g,p))));
 }
 
+let vid=0;
 new WebSocketServer({server,path:'/ws',maxPayload:65536}).on('connection',ws=>{
-  let g,me;
-  ws.on('message',raw=>{
+  let g,me;ws.vid=++vid;
+  ws.on('message',(raw,bin)=>{
+    if(bin){if(me&&me.ws===ws){const to=listeners(g,me);relayVoice(ws,raw,g.players.filter(p=>p.ws&&to.includes(p.id)).map(p=>p.ws));}return;} // เสียงไมค์
     let m;try{m=JSON.parse(raw);}catch{return;}
     if(!m)return;
     if(m.t==='join'){
@@ -153,11 +156,6 @@ new WebSocketServer({server,path:'/ws',maxPayload:65536}).on('connection',ws=>{
       }
       me.look=look(m.look);me.ws=ws;me.offAt=null;g.host??=me.id;
     }else if(!me)return;
-    else if(m.t==='rtc'){ // ส่งต่อสัญญาณไมค์
-      const p=byId(g,m.to);
-      if(p&&(!m.out||listeners(g,me).includes(p.id)))p.ws?.send(JSON.stringify({t:'rtc',from:me.id,out:!!m.out,sdp:m.sdp,ice:m.ice}));
-      return;
-    }
     else if(m.t==='look'&&g.phase==='lobby')me.look=look(m.look);
     else if(m.t==='start'&&g.host===me.id&&g.phase==='lobby')
       start(g,Array.isArray(m.roles)?m.roles:[],Math.max(1,Math.min(5,m.wolves|0)));

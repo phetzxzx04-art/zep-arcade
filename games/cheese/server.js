@@ -24,6 +24,7 @@ const server=http.createServer((req,res)=>{
 });
 
 const rooms=new Map();
+let relayVoice,vid=0;import('./voice-server.mjs').then(m=>relayVoice=m.relayVoice);
 const look=a=>[0,1,2].map(i=>Math.abs(parseInt(a?.[i])||0)%5);
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const byId=(r,id)=>r.players.find(p=>p.id===id);
@@ -98,8 +99,11 @@ function send(r){
 
 let nextId=1;
 new WebSocketServer({server,maxPayload:20000}).on('connection',ws=>{
-  let r,p;ws.alive=true;ws.on('pong',()=>ws.alive=true);ws.on('error',()=>{});
-  ws.on('message',raw=>{
+  let r,p;ws.alive=true;ws.on('pong',()=>ws.alive=true);ws.on('error',()=>{});ws.vid=++vid;
+  ws.on('message',(raw,bin)=>{
+    if(bin){ // เสียงไมค์: คนตายคุยกับคนตาย, คนเป็นห้ามคุยตอนกลางคืน
+      if(p&&p.ws===ws&&relayVoice&&(p.dead||r.phase!=='night'))relayVoice(ws,raw,online(r).filter(o=>!p.dead||o.dead).map(o=>o.ws));
+      return}
     let m;try{m=JSON.parse(raw)}catch{return}
     if(!m)return;
     if(m.t==='join'){
@@ -115,7 +119,6 @@ new WebSocketServer({server,maxPayload:20000}).on('connection',ws=>{
       if(r.phase==='lobby')found.av=look(m.av);p=found;const old=p.ws;p.ws=ws;p.mic=false;old?.close(4000);
       for(const o of online(r))if(o!==p)o.ws.send(JSON.stringify({reset:p.id}));
     }else if(!p)return;
-    else if(m.t==='rtc'){byId(r,m.to)?.ws?.send(JSON.stringify({rtc:{from:p.id,data:m.data}}));return}
     else{
       const host=online(r)[0]===p;
       if(m.t==='av'&&r.phase==='lobby')p.av=look(m.av);

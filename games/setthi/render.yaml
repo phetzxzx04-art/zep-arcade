@@ -1,0 +1,10 @@
+services:
+  - type: web
+    name: setthi-asean
+    runtime: node
+    plan: free
+    buildCommand: npm install && npm run build
+    startCommand: npm start
+    envVars:
+      - key: DISCORD_CLIENT_ID
+        sync: false

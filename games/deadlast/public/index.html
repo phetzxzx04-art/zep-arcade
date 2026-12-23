@@ -74,9 +74,11 @@ dialog[open]{animation:swing .5s cubic-bezier(.2,1.4,.4,1)}#pv{animation:turn 4s
 @keyframes slide{from{opacity:0;transform:translateX(50px) rotateY(-50deg)}}
 @keyframes swing{from{opacity:0;transform:perspective(600px) rotateY(-70deg) scale(.8)}}
 @keyframes turn{0%,100%{transform:rotateY(-28deg)}50%{transform:rotateY(28deg)}}
+
+body header #mic{position:static}
 </style></head><body><div id="bg"></div><div id="dust"></div>
 <div id="load"><div class="logo"></div><h1>DEAD LAST</h1><div id="bar"><i></i></div><button id="open">เปิดกล่องเกม</button></div>
-<div id="app"><header><a href="/" onclick="this.href='/'+location.search" style="color:var(--bone);border:2px solid var(--gold);border-radius:8px;padding:4px 8px;text-decoration:none;white-space:nowrap">‹ ตู้เกม</a><div class="logo"></div><h1>ZEP DEAD LAST</h1><span id="info">กำลังเชื่อมต่อ…</span><button id="back" hidden></button><button id="mic" title="เปิดไมค์"></button><button id="dress" title="แต่งตัว"></button><button id="help" title="วิธีเล่น"></button><button id="mute" title="เสียง"></button></header>
+<div id="app"><header><a href="/" onclick="this.href='/'+location.search" style="color:var(--bone);border:2px solid var(--gold);border-radius:8px;padding:4px 8px;text-decoration:none;white-space:nowrap">‹ ตู้เกม</a><div class="logo"></div><h1>ZEP DEAD LAST</h1><span id="info">กำลังเชื่อมต่อ…</span><button id="back" hidden></button><button id="dress" title="แต่งตัว"></button><button id="help" title="วิธีเล่น"></button><button id="mute" title="เสียง"></button></header>
 <div id="table"><div id="felt"></div><div id="seats"></div><div id="mid"><div id="time"></div><div id="pot"></div><div id="do"></div></div></div>
 <aside><div id="tabs"><button id="tc" class="on">แชท</button><button id="tl">ประวัติ</button></div><div class="box" id="chat"></div><div class="box" id="log" hidden></div><form id="send"><select id="to"></select><input id="msg" placeholder="คุย / กระซิบ" maxlength="200"><button>ส่ง</button></form></aside>
 <div id="act"></div></div><div id="toast" hidden></div>
@@ -84,6 +86,7 @@ dialog[open]{animation:swing .5s cubic-bezier(.2,1.4,.4,1)}#pv{animation:turn 4s
 <dialog id="hd"><h2>วิธีเล่น</h2><p>1. ทุกคนคุยกัน แล้วแตะตัวคนที่อยากกำจัด หรือกด “ซุ่มโจมตี”<br>2. คนโดนโหวตมากสุดตกรอบ คนที่โหวตไม่ตรงก็ตกรอบด้วย<br>3. ซุ่มแล้วเป็นเป้า: รอดและสวนกลับได้ 1 คน ซุ่มแล้วไม่เป็นเป้า: ตกรอบ<br>4. เหลือ 2 คน ดวลชิงทอง<br>5. ถึง 25 แต้มก่อนชนะ (10 คนขึ้นไป 24)</p><form method="dialog"><button>เข้าใจแล้ว</button></form></dialog>
 <script src="socket.io/socket.io.js"></script>
 <script type="module">
+import {createVoice} from './voice.js';
 const $=id=>document.getElementById(id);
 const P={shirt:'M8 4 3 8l3 4 2-1v9h8v-9l2 1 3-4-5-4-4 3z',help:'M9 9a3 3 0 1 1 4 3q-1 1-1 2M12 18v.1',on:'M4 9h4l5-4v14l-5-4H4zM16 9q3 3 0 6M19 6q5 6 0 12',off:'M4 9h4l5-4v14l-5-4H4zM17 9l5 6M22 9l-5 6',knife:'M20 3 9 14l2 2L20 8zM7 12l6 6M9 16l-5 5',split:'M12 21v-9L5 5M12 12l7-7M5 10V5h5M14 5h5v5',steal:'M7 9h10l3 9q0 3-8 3t-8-3zM9 9 7 3h10l-2 6',grab:'M4 12h14M12 5l7 7-7 7',gold:'M3 18l3-8h12l3 8zM8 10l2-4h4l2 4'};
 Object.assign(P,{mic:'M9 6a3 3 0 0 1 6 0v5a3 3 0 0 1-6 0zM5 11a7 7 0 0 0 14 0M12 18v3M8 21h8',micoff:'M9 6a3 3 0 0 1 6 0v5a3 3 0 0 1-6 0zM5 11a7 7 0 0 0 14 0M12 18v3M4 3l16 18',back:'M9 6 4 11l5 5M4 11h10a6 6 0 0 1 0 12'});
@@ -94,7 +97,7 @@ let ac,mute=false;
 function tone(f,d=.12,type='square',at=0,v=.08,to=f){if(mute||!ac)return;const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+at;o.type=type;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(to,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d)}
 const SFX={click:()=>{tone(180,.08,'square',0,.1,60);tone(900,.04,'triangle')},load:()=>{[0,.3,.6,.9,1.2,1.5].forEach(t=>tone(110,.25,'sine',t,.4,40));[220,262,311,440].forEach((f,i)=>tone(f,.6,'sawtooth',1.7+i*.12))},vote:()=>[330,440].forEach((f,i)=>tone(f,.15,'triangle',i*.1,.15)),dead:()=>tone(200,.7,'sawtooth',0,.2,30),gold:()=>[988,1319,1760].forEach((f,i)=>tone(f,.25,'sine',i*.08,.12))};
 const sound=()=>{$('mute').innerHTML=ic(mute?'off':'on')};sound();
-$('mute').onclick=()=>{mute=!mute;sound();for(const o of Object.values(peers))if(o.a)o.a.muted=mute};
+$('mute').onclick=()=>{mute=!mute;sound()};
 addEventListener('click',e=>{if(e.target.closest('button,.can'))SFX.click()},true);
 $('open').onclick=()=>{ac=new AudioContext();$('open').hidden=true;$('bar').firstChild.style.width='100%';SFX.load();setTimeout(()=>$('load').hidden=true,2500)};
 $('help').onclick=()=>$('hd').showModal();
@@ -141,20 +144,9 @@ const to=$('to'),v=to.value;to.replaceChildren(new Option('ทุกคน',''),
 $('log').replaceChildren();s.log.forEach(line);$('log').scrollTop=1e6;tick()});
 function tick(){$('time').textContent=S?.ends?Math.max(0,Math.ceil((end-Date.now())/1000)):''}setInterval(tick,500);
 sock.on('chat',m=>{const p=S?.players.find(x=>x.id===m.id),d=document.createElement('div'),b=document.createElement('div'),n=document.createElement('small');d.className='msg'+(m.id===S?.me?.id?' mine':'')+(m.to?' wh':'');if(p)d.innerHTML=`<svg viewBox="0 0 100 100">${avatar(p.look)}</svg>`;n.textContent=m.from+(m.to?' กระซิบถึง '+m.to:'');b.append(n,m.text);d.append(b);$('chat').append(d);$('chat').scrollTop=1e6});
-const peers={};let mic,micOn=false;
-function peer(id){if(peers[id])return peers[id];const c=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'}]}),o=peers[id]={c};
-c.onicecandidate=e=>e.candidate&&sock.emit('rtc',{to:id,candidate:e.candidate});
-c.ontrack=e=>{o.a=new Audio();o.a.srcObject=e.streams[0];o.a.muted=mute;o.a.play().catch(()=>toast('แตะหน้าจอเพื่อฟังเสียง'))};
-c.onnegotiationneeded=async()=>{try{o.making=true;await c.setLocalDescription();sock.emit('rtc',{to:id,description:c.localDescription})}finally{o.making=false}};
-mic?.getTracks().forEach(t=>c.addTrack(t,mic));return o}
-const drop=id=>{peers[id]?.c.close();delete peers[id]};
-sock.on('left',drop);sock.on('peer',id=>{if(mic)peer(id)});sock.on('connect',()=>{Object.keys(peers).forEach(drop);if(mic)sock.emit('peers',l=>l.forEach(peer))});
-sock.on('rtc',async({from,description,candidate})=>{const o=peer(from),c=o.c;try{if(description){o.ignore=sock.id>from&&description.type==='offer'&&(o.making||c.signalingState!=='stable');if(o.ignore)return;await c.setRemoteDescription(description);if(description.type==='offer'){await c.setLocalDescription();sock.emit('rtc',{to:from,description:c.localDescription})}}else await c.addIceCandidate(candidate)}catch(e){if(!o.ignore)console.warn(e)}});
-addEventListener('click',()=>Object.values(peers).forEach(o=>o.a?.play().catch(()=>{})));
-function micUI(){$('mic').innerHTML=ic(micOn?'mic':'micoff');$('mic').className=micOn?'live':''}micUI();
-let asking=false;$('mic').onclick=async()=>{if(asking)return;if(!mic){asking=true;try{mic=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}})}catch{toast('เปิดไมค์ไม่ได้ ตรวจสิทธิ์ไมค์ของเบราว์เซอร์');return}finally{asking=false}
-for(const o of Object.values(peers))mic.getTracks().forEach(t=>o.c.addTrack(t,mic));sock.emit('peers',l=>l.forEach(peer))}
-micOn=!micOn;mic.getTracks().forEach(t=>t.enabled=micOn);micUI();toast(micOn?'เปิดไมค์แล้ว ทุกคนในห้องได้ยิน':'ปิดไมค์แล้ว')};
+const voice=createVoice(()=>({readyState:sock.connected?1:0,bufferedAmount:0,send:d=>sock.volatile.emit('v',d.buffer)}));
+sock.on('v',b=>voice.hear(b));
+$('dress').before($('mic'));
 $('send').onsubmit=e=>{e.preventDefault();sock.emit('chat',{to:$('to').value,text:$('msg').value});$('msg').value=''};
 
 const tilt=(x,y)=>$('table').style.transform=`rotateX(${-y*7}deg) rotateY(${x*7}deg)`;

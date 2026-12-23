@@ -8,6 +8,7 @@ CATCH_DELAY = 3
 CATCH_OPEN = 6  # หลังจากนี้ ถ้าคนอื่นเล่นต่อ จะจับไม่ได้แล้ว
 IDLE_RESET = 600  # ห้องว่างเกิน 10 นาที เริ่มห้องรอใหม่
 rooms = {}
+vid = 0
 
 
 class Room:
@@ -170,7 +171,19 @@ async def socket(request):
         look = room.avatars[p]  # [สีกรอบ, -, -, ของแต่ง]
         room.avatars[p] = {"img": user["avatar"], "look": look}
     await room.broadcast()
+    global vid
+    vid = (vid + 1) % 65536
+    head = vid.to_bytes(2, "little")
     async for msg in ws:
+        if msg.type == WSMsgType.BINARY:  # เสียงไมค์: ส่งต่อให้คนอื่นในห้อง
+            if len(msg.data) <= 16384:
+                for other in list(room.socks.values()):
+                    if other is not ws:
+                        try:
+                            await other.send_bytes(head + msg.data)
+                        except (ConnectionError, RuntimeError):
+                            pass
+            continue
         if msg.type != WSMsgType.TEXT:
             continue
         try:
@@ -190,6 +203,10 @@ async def index(_):
     return web.FileResponse("index.html")
 
 
+async def voice_js(_):
+    return web.FileResponse("voice.js", headers={"Content-Type": "text/javascript"})
+
+
 async def config(_):
     return web.json_response({"id": auth.CID, "login": bool(auth.SECRET)})
 
@@ -205,7 +222,7 @@ async def show_request(request, handler):
 
 
 app = web.Application(middlewares=[show_request])
-app.add_routes([web.get("/", index), web.get("/sdk.js", sdk), web.get("/config", config), web.get("/ws", socket)])
+app.add_routes([web.get("/", index), web.get("/sdk.js", sdk), web.get("/voice.js", voice_js), web.get("/config", config), web.get("/ws", socket)])
 app.add_routes(auth.routes)
 if __name__ == "__main__":
     web.run_app(app, host="0.0.0.0", port=int(os.environ.get("PORT", 8080)))

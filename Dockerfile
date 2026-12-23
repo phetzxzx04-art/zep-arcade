@@ -5,4 +5,5 @@ COPY . .
 RUN cd games/werewolf && npm install
 RUN cd games/cheese && npm install && npm run build
 RUN cd games/deadlast && npm install && npm run build
+RUN cd games/setthi && npm install && npm run build
 CMD ["node","server.js"]
