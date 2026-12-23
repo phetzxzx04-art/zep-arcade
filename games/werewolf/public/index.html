@@ -1,0 +1,336 @@
+<!doctype html><html lang="th"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ZEP Werewolf</title>
+<link href="https://fonts.googleapis.com/css2?family=Metal+Mania&family=Mitr:wght@300;500&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0 auto;max-width:720px;min-height:100vh;padding:16px;font-family:Mitr,system-ui,sans-serif;font-weight:300;background:#07040c;color:#f6ead9;text-align:center}
+b,h1,h2,button{font-weight:500}h1{margin:0 0 8px;letter-spacing:6px;text-shadow:0 0 16px #e0231c}
+.bg,.bg s{position:fixed;inset:0;overflow:hidden}.bg{z-index:-1}
+.bg s{opacity:0;transition:opacity 1.8s;background:linear-gradient(#050314,#1b0a24 55%,#360000)}
+.bg s:nth-of-type(2){background:linear-gradient(#2f6f9f,#8a6a86 50%,#a8522c 80%,#3d1c10)}
+.bg s:nth-of-type(3){background:linear-gradient(#1c0508,#7a1a0a 60%,#c2540c)}
+body:not(.day):not(.vote) .bg s:nth-of-type(1),body.day .bg s:nth-of-type(2),body.vote .bg s:nth-of-type(3){opacity:1}
+.bg s:first-of-type::before{content:'';position:absolute;inset:0;background:radial-gradient(1.5px 1.5px at 20% 30%,#fff,transparent),radial-gradient(1px 1px at 60% 15%,#fff,transparent),radial-gradient(1.5px 1.5px at 80% 60%,#fff,transparent);background-size:240px 220px}
+.bg b{position:absolute;top:7%;right:8%;width:90px;height:90px;border-radius:50%;background:#f1e6d0;box-shadow:0 0 50px 14px #b8323266;transition:1.8s}
+body.day .bg b{background:#ffd860;box-shadow:0 0 90px 40px #ffc04088;top:4%}body.vote .bg b{background:#ff6a20;box-shadow:0 0 90px 40px #ff400066;top:22%}
+.bg i{position:absolute;bottom:0;left:0;right:0;height:18vh;background:#08030a;clip-path:polygon(0 100%,0 55%,6% 20%,11% 60%,17% 35%,23% 70%,34% 50%,45% 80%,56% 55%,66% 75%,75% 30%,80% 65%,88% 10%,94% 55%,100% 35%,100% 100%)}
+#load{position:fixed;inset:0;z-index:9;background:linear-gradient(#02010a,#1a0610 60%,#3a0506);display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;transition:opacity 1s,transform 1s ease-in}
+#load.out{opacity:0;transform:scale(1.25);pointer-events:none}
+#load u{position:absolute;width:min(94vw,460px);aspect-ratio:1;border-radius:50%;top:calc(50% - min(64vw,310px));background:radial-gradient(circle at 38% 36%,#ff6a45,#b3170f 45%,#4a0505 75%);animation:rise 4s cubic-bezier(.16,1,.3,1) both,halo 3s ease-in-out infinite}
+#load img{position:relative;width:min(70vw,320px);animation:appear 2s .4s cubic-bezier(.16,1,.3,1) both,float 4s 2.4s ease-in-out infinite}
+#load h1{position:relative;font-size:clamp(40px,13vw,78px)}#load h1 span{display:inline-block;animation:appear 1.4s calc(1.1s + var(--i)*.13s) cubic-bezier(.16,1,.3,1) both,wave 2.6s calc(2.5s + var(--i)*.14s) ease-in-out infinite}
+.eyes{position:absolute;left:9%;bottom:20%;width:13px;height:8px;border-radius:50%;background:#ffc21a;box-shadow:34px 0 #ffc21a;filter:drop-shadow(0 0 8px #ff8a00);opacity:0;animation:blink 3.4s 1.2s infinite}
+.e2{left:auto;right:18%;bottom:14%;animation-delay:2.2s}
+.fog{position:absolute;left:-50%;bottom:-6%;width:200%;height:42%;pointer-events:none;background:radial-gradient(40% 60% at 25% 70%,#b9a7c944,transparent 70%),radial-gradient(35% 55% at 55% 85%,#d8c8e03a,transparent 70%),radial-gradient(40% 50% at 80% 65%,#b9a7c933,transparent 70%);animation:fog 14s ease-in-out infinite alternate}
+q{position:absolute;top:var(--y);left:-60px;width:var(--w);height:calc(var(--w)*.45);quotes:none;animation:fly var(--t) var(--d) linear infinite}q::before,q::after{content:none}
+q em{display:block;width:100%;height:100%;background:#050208;clip-path:polygon(0 20%,22% 0,38% 35%,45% 12%,50% 30%,55% 12%,62% 35%,78% 0,100% 20%,84% 45%,70% 55%,58% 100%,50% 75%,42% 100%,30% 55%,16% 45%);animation:flap .35s ease-in-out infinite alternate}
+body.day q,body.vote q{opacity:0}
+.bg s:first-of-type::after{content:'';position:absolute;inset:0;background:radial-gradient(2px 2px at 30% 40%,#fff,transparent),radial-gradient(1.5px 1.5px at 70% 75%,#ffd9b0,transparent);background-size:170px 190px;animation:twinkle 2.4s ease-in-out infinite alternate}
+.bg b{animation:float 7s ease-in-out infinite}.bg .fog{bottom:0}
+h1{font-family:'Metal Mania',Mitr,sans-serif;font-weight:400}
+body>h1{animation:sway 3.2s ease-in-out infinite}
+@keyframes rise{from{transform:translateY(55vh) scale(.6);opacity:0}}
+@keyframes halo{50%{box-shadow:0 0 130px 55px #c0181888}0%,100%{box-shadow:0 0 70px 20px #c0181855}}
+@keyframes appear{from{opacity:0;filter:blur(18px);transform:translateY(34px) scale(1.25)}}
+@keyframes float{50%{transform:translateY(-14px) rotate(2deg)}}
+@keyframes wave{50%{transform:translateY(-10px);text-shadow:0 0 30px #ff3a20,0 8px 18px #900}}
+@keyframes sway{50%{transform:translateY(-5px);letter-spacing:9px;text-shadow:0 0 28px #ff3a20}}
+@keyframes glow{50%{transform:translateY(-10px) rotate(-3deg) scale(1.05);filter:drop-shadow(0 0 26px #ff3a20)}}
+@keyframes blink{0%,100%,48%{opacity:0;transform:scaleY(.1)}20%,40%,52%,75%{opacity:1;transform:scaleY(1)}}
+@keyframes fog{to{transform:translateX(26%)}}
+@keyframes fly{0%{transform:translate(0,0)}50%{transform:translate(55vw,40px)}100%{transform:translate(calc(100vw + 120px),-30px)}}
+@keyframes flap{to{transform:scaleY(.35)}}
+@keyframes twinkle{to{opacity:.15}}
+.village{position:absolute;bottom:0;left:0;width:100%;height:24vh;fill:#08030a}.win{fill:#ffb640;filter:drop-shadow(0 0 5px #ff9a00);animation:twinkle 2.2s ease-in-out infinite alternate}
+.lanterns{position:fixed;top:0;left:0;right:0;display:flex;justify-content:space-around;pointer-events:none;z-index:-1;border-top:2px solid #3a2418}
+.lanterns i{width:14px;height:20px;margin-top:calc(8px + (var(--i) - 4)*(var(--i) - 4)*-1px + 14px);border-radius:45%;background:radial-gradient(#ffe29a,#e06a10 70%);box-shadow:0 0 18px 5px #ff8a0055;transform-origin:50% -20px;animation:swing 3s calc(var(--i)*-.4s) ease-in-out infinite alternate}
+.card{transform-style:preserve-3d;box-shadow:0 10px 18px #0008,inset 0 1px 0 #fff2}.card:hover{transform:translateY(-3px) scale(1.04)}
+.hero{overflow:visible;filter:drop-shadow(3px 5px 3px #0007)}.hero *{transform-box:fill-box}
+.hero .torso{animation:breath 2.4s var(--d) ease-in-out infinite;transform-origin:bottom}
+.hero .head{animation:look 6s var(--d) ease-in-out infinite;transform-origin:50% 90%}
+.hero .eye{animation:wink 4s var(--d) infinite;transform-origin:center}
+.hero .al,.hero .ar{transform-origin:50% 8%;animation:arm 2.4s var(--d) ease-in-out infinite}.hero .ar{animation-direction:reverse;animation-name:arm2}
+.dead .hero{transform:rotate(90deg) scale(.8)}.dead .hero *{animation:none}
+@keyframes breath{50%{transform:translateY(-2px) scale(1.02,1.035)}}
+@keyframes look{20%,35%{transform:rotate(-7deg) translateX(-2px)}60%,75%{transform:rotate(7deg) translateX(2px)}}
+@keyframes wink{0%,93%,100%{transform:scaleY(1)}96%{transform:scaleY(.08)}}
+@keyframes arm{50%{transform:rotate(9deg)}}@keyframes arm2{50%{transform:rotate(-9deg)}}
+@keyframes swing{from{rotate:-9deg}to{rotate:9deg}}
+.wait{background:#0d0710cc;border-radius:18px;padding:16px;margin-top:12px}
+.ring{--p:1;width:170px;height:170px;margin:auto;border-radius:50%;display:grid;place-items:center;background:radial-gradient(#140a16 62%,transparent 63%),conic-gradient(#ffb347 calc(var(--p)*1turn),#ffffff18 0);box-shadow:0 0 30px #ff8a0055}
+.ring b{font-size:44px}
+.fire{position:relative;height:56px}.fire s,.death s{position:absolute;bottom:0;border-radius:50% 0 50% 50%;rotate:-45deg;background:radial-gradient(circle at 60% 60%,#fff3a0,#ff8a00 45%,#c0180000 72%);animation:flame .6s ease-in-out infinite alternate}
+.fire s{left:calc(50% - 22px);width:44px;height:44px}.fire s:nth-child(2){left:calc(50% - 40px);width:32px;height:32px;animation-delay:-.2s}.fire s:nth-child(3){left:calc(50% + 10px);width:30px;height:30px;animation-delay:-.4s}
+@keyframes flame{to{transform:scale(1.25,.85) translate(3px,-5px)}}
+.death{position:fixed;inset:-24px;z-index:8;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(#5a0000ee,#000f 70%);overflow:hidden;animation:shake .5s .5s 2}
+.victim .hero{width:220px;height:220px;animation:fall 1.2s 1.1s cubic-bezier(.5,0,.8,.5) forwards}
+.death i{position:absolute;top:8%;left:calc(30% + var(--x,0px));width:14px;height:75%;rotate:34deg;border-radius:50%;background:linear-gradient(transparent,#fff 30%,#e00 60%,transparent);animation:slash .45s .5s ease-out both}.death i:nth-of-type(2){--x:60px;animation-delay:.6s}.death i:nth-of-type(3){--x:120px;animation-delay:.7s}
+.death s{bottom:18%;left:calc(50% - 45px);width:90px;height:90px}
+.death s:nth-of-type(3n){left:calc(50% - 110px);animation-delay:-.2s}.death s:nth-of-type(3n+1){left:calc(50% + 20px);animation-delay:-.4s}.death s:nth-of-type(n+4){bottom:24%;scale:.7}.death s:nth-of-type(n+7){bottom:32%;scale:.45}
+.death h2{animation:appear .7s 1.4s both}
+@keyframes slash{from{clip-path:inset(0 0 100% 0)}to{clip-path:inset(0)}}
+@keyframes shake{25%{translate:-12px 5px}75%{translate:12px -5px}}
+@keyframes fall{to{transform:translateY(50px) rotate(95deg);filter:grayscale(1) brightness(.6)}}
+#back{position:fixed;top:calc(8px + env(safe-area-inset-top,0px));left:8px;z-index:5;margin:0}
+#mute{position:fixed;top:calc(8px + env(safe-area-inset-top,0px));right:8px;z-index:10;margin:0;padding:8px 12px}
+.logo{width:min(46vw,200px);filter:drop-shadow(0 0 12px #e0231c);animation:glow 4s ease-in-out infinite}
+button,input{font:inherit;padding:10px 18px;margin:4px;border-radius:12px;border:1px solid #ffffff26;background:#0d0710cc;color:inherit}
+button{background:linear-gradient(#b3161a,#5c0509);cursor:pointer;transition:.15s}button:hover{filter:brightness(1.25)}button:active{transform:scale(.95)}
+:focus-visible{outline:2px solid #ffb347;outline-offset:2px}
+h2{display:inline-block;padding:4px 24px;border-radius:99px;background:#0d0710bb}
+.panel,#game>p{background:#0d0710bb;border-radius:14px;padding:10px 14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:10px}
+.card{background:#140a16d9;border:2px solid #ffffff1c;border-radius:16px;padding:8px;cursor:pointer;transition:.15s;overflow-wrap:anywhere}
+.card:hover{transform:translateY(-3px)}.sel{border-color:#ffb347;box-shadow:0 0 18px #ff8a00}.dead{opacity:.4;filter:grayscale(1)}
+.roles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:10px 0}
+.role{position:relative;cursor:pointer;padding:10px;border-radius:14px;border:2px solid #ffffff1c;background:#140a16d9;transition:.15s}
+.role input{position:absolute;opacity:0}.role span{display:block;font-size:30px}.role small{display:block;color:#8fe0a0}.role small.bad{color:#ff8a80}
+.role:has(:checked){border-color:#ffb347;background:linear-gradient(#5c1a10,#2a0a10);box-shadow:0 0 14px #ff8a0066}
+.role:has(:checked)::after{content:'✔';position:absolute;top:6px;right:10px;color:#ffb347}.role:has(:focus-visible){outline:2px solid #fff}
+.step button{width:44px;padding:6px}.step b{display:inline-block;width:40px;font-size:24px}
+#log{max-height:150px;overflow:auto;margin-top:12px;display:flex;flex-direction:column;gap:6px}
+#log div{background:#0d0710bb;border-left:3px solid #e0231c;border-radius:8px;padding:6px 12px;text-align:left;flex:none}
+#talk{margin-top:12px;background:#0d0710e0;border:1px solid #ffffff1c;border-radius:18px;padding:10px;position:relative}
+#chat{height:220px;overflow:auto;display:flex;flex-direction:column;gap:8px;text-align:left;padding:4px}
+#chat:empty::before{content:'ยังไม่มีข้อความ ทักเพื่อนได้เลย';margin:auto;opacity:.55}
+.msg{align-self:flex-start;max-width:80%;flex:none;background:#2b1c30;border-radius:4px 16px 16px 16px;padding:6px 12px;overflow-wrap:anywhere}
+.msg b{display:block;font-size:12px;color:#ffb347}.msg.mine{align-self:flex-end;background:#8c1117;border-radius:16px 4px 16px 16px}
+#mic.on{background:linear-gradient(#1f8a4c,#0d4a28);box-shadow:0 0 14px #35d07f}
+.info{display:flex;gap:12px;align-items:center;text-align:left;background:#140a16e6;border:1px solid #ffb34755;border-radius:14px;padding:12px;margin:8px 0}
+.info img{flex:none}.info small{color:#ffb347;margin-left:6px}
+dialog{width:min(94vw,520px);max-height:85vh;overflow:auto;background:#0d0710;color:inherit;border:1px solid #ffb34766;border-radius:18px;padding:12px}
+dialog::backdrop{background:#000b}#shut{position:sticky;top:0;float:right}#pages{clear:both}
+.send{flex:none;display:flex;gap:6px;margin-top:8px}.send input{flex:1;min-width:0;margin:0;border-radius:99px}.send button{margin:0;border-radius:99px}
+html,body{height:100%;overflow:hidden}
+body{display:flex;gap:10px;max-width:1150px;min-height:0;height:100dvh;padding:8px}
+main{flex:1;min-width:0;min-height:0;overflow:hidden}#fit{padding:2px 4px}
+.logo{width:120px}h1{font-size:28px;margin:0}h2{margin:4px 0;font-size:20px}
+button,input{padding:7px 14px;margin:3px}
+#game>p{margin:6px 0;padding:6px 12px}.info{margin:4px 0;padding:8px}
+.grid{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}.card{width:86px;padding:4px;line-height:1.2;border-radius:12px}
+.roles{grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:5px;margin:6px 0}.role{padding:4px;font-size:13px}.role span img{width:28px;height:28px}
+.step{padding:4px}.step br{display:none}
+#log{max-height:66px;margin-top:6px;gap:4px;scrollbar-width:thin}#log div{padding:2px 10px;font-size:13px}
+#talk{margin:0;padding-top:50px;width:290px;flex:none;display:flex;flex-direction:column;min-height:0}#chat{flex:1;height:auto;min-height:0;scrollbar-width:thin}
+.send input{width:0}
+.wait{background:#0d0710cc;border-radius:12px;padding:8px 14px;margin:6px 0}
+.tube{height:12px;margin-top:4px;border-radius:99px;background:#ffffff1c;overflow:hidden}.tube i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#c0180e,#ffb347);transition:width .25s linear}
+@media(max-width:760px){body{flex-direction:column;gap:6px}#talk{padding-top:8px;width:auto;height:30dvh}#mic{margin:0;padding:3px 12px}}
+</style>
+<div class="bg"><s></s><s></s><s></s><b></b><q style="--y:14%;--d:0s;--w:38px;--t:13s"><em></em></q><q style="--y:26%;--d:-5s;--w:24px;--t:17s"><em></em></q><q style="--y:9%;--d:-9s;--w:30px;--t:15s"><em></em></q><div class="fog"></div><svg class="village" viewBox="0 0 600 120" preserveAspectRatio="xMidYMax slice"><path d="M24 30l16 40.5h-7l15 36.0h-48l15 -36.0h-7z"/><path d="M62 56l16 28.8h-7l15 25.6h-48l15 -25.6h-7z"/><path d="M190 40l16 36.0h-7l15 32.0h-48l15 -32.0h-7z"/><path d="M380 50l16 31.5h-7l15 28.0h-48l15 -28.0h-7z"/><path d="M520 25l16 42.75h-7l15 38.0h-48l15 -38.0h-7z"/><path d="M565 54l16 29.7h-7l15 26.400000000000002h-48l15 -26.400000000000002h-7z"/><path d="M95 120v-42l31.0 -22l31.0 22v42z"/><rect class="win" x="107.4" y="86" width="9" height="11"/><rect class="win" x="133.44" y="86" width="9" height="11"/><path d="M235 120v-50l40.0 -22l40.0 22v50z"/><rect class="win" x="251.0" y="78" width="9" height="11"/><rect class="win" x="284.6" y="78" width="9" height="11"/><path d="M425 120v-38l33.0 -22l33.0 22v38z"/><rect class="win" x="438.2" y="90" width="9" height="11"/><rect class="win" x="465.92" y="90" width="9" height="11"/><rect y="112" width="600" height="8"/></svg></div>
+<div class="lanterns"><i style="--i:0"></i><i style="--i:1"></i><i style="--i:2"></i><i style="--i:3"></i><i style="--i:4"></i><i style="--i:5"></i><i style="--i:6"></i><i style="--i:7"></i><i style="--i:8"></i></div>
+<svg width="0" height="0" style="position:absolute"><radialGradient id="shade" cx=".35" cy=".28" r=".85"><stop offset="0" stop-color="#fff" stop-opacity=".45"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".5"/></radialGradient></svg>
+<button id="mute" aria-label="เปิดหรือปิดเสียง">🔊</button>
+<div id="load"><u></u><q style="--y:14%;--d:0s;--w:38px;--t:13s"><em></em></q><q style="--y:26%;--d:-5s;--w:24px;--t:17s"><em></em></q><q style="--y:9%;--d:-9s;--w:30px;--t:15s"><em></em></q><div class="fog"></div><div class="eyes"></div><div class="eyes e2"></div><img src="logo.png" alt="ZEP"><h1 aria-label="WEREWOLF"><span style="--i:0">W</span><span style="--i:1">E</span><span style="--i:2">R</span><span style="--i:3">E</span><span style="--i:4">W</span><span style="--i:5">O</span><span style="--i:6">L</span><span style="--i:7">F</span></h1></div>
+<main><div id="fit">
+<img class="logo" src="logo.png" alt="ZEP"><h1>WEREWOLF</h1>
+<div id="dress"><div id="preview"></div><div id="opts"></div></div>
+<div id="join"><input id="name" placeholder="ชื่อของคุณ" maxlength="20"><button id="go">เข้าเล่น</button></div>
+<button id="back" hidden>← กลับห้องรอ</button>
+<button id="guide">ดูบทบาททั้งหมด</button>
+<dialog id="book"><button id="shut">ปิด</button><div id="pages"></div></dialog>
+<div id="game"></div>
+</div></main>
+<div id="talk" hidden><button id="mic"><img src="icons/mic.png" width="28" height="28" alt="" style="vertical-align:middle"> <span id="micText">เปิดไมค์</span></button><div id="chat"></div><div class="send"><input id="msg" placeholder="พิมพ์ข้อความ" maxlength="200" autocomplete="off"><button id="say">ส่ง</button></div></div>
+<a href="/" onclick="this.href='/'+location.search" style="position:fixed;left:6px;bottom:6px;z-index:8;padding:4px 10px;border-radius:8px;background:#360000;border:1px solid #ff3030;color:#ffe9c7;font:13px sans-serif;text-decoration:none">ตู้เกม</a>
+<script>setTimeout(()=>{const l=document.getElementById('load');l.classList.add('out');setTimeout(()=>l.remove(),1000)},5200)</script>
+<script type="module">
+const $=s=>document.querySelector(s), esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
+let ws,S,sel=null,key='',picks=['seer','guard'],wolves=1,token=crypto.randomUUID();
+try{token=sessionStorage.ww||(sessionStorage.ww=token);}catch{}
+let discordRoom=null;
+if(new URLSearchParams(location.search).has('frame_id')){
+  const {DiscordSDK}=await import('./discord-sdk.js');
+  const {clientId}=await (await fetch('config')).json();
+  const sdk=new DiscordSDK(clientId);await sdk.ready();
+  discordRoom='discord-'+sdk.instanceId;
+}
+
+// เสียงสังเคราะห์แนวป่ากลางคืน ไม่ต้องใช้ไฟล์เสียง
+let ac,out,muted=false;
+const env=(t,dur,vol,att=.02)=>{const g=ac.createGain();g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+att);g.gain.exponentialRampToValueAtTime(.0001,t+dur);g.connect(out);return g;};
+const filter=(type,freq,q=1)=>{const f=ac.createBiquadFilter();f.type=type;f.frequency.value=freq;f.Q.value=q;return f;};
+function tone(freqs,dur,vol,{type='sine',delay=0,att=.02,vib=0,low=8000}={}){
+  if(!ac)return;const t=ac.currentTime+delay,o=ac.createOscillator(),f=filter('lowpass',low);
+  o.type=type;o.frequency.setValueAtTime(freqs[0],t);
+  freqs.slice(1).forEach((v,i)=>o.frequency.exponentialRampToValueAtTime(v,t+dur*(i+1)/(freqs.length-1)));
+  if(vib){const l=ac.createOscillator(),d=ac.createGain();l.frequency.value=5.5;d.gain.value=vib;l.connect(d).connect(o.frequency);l.start(t);l.stop(t+dur);}
+  o.connect(f).connect(env(t,dur,vol,att));o.start(t);o.stop(t+dur);
+}
+const howl=(delay=0,p=1,v=.16)=>{for(const [m,k,type] of [[1,1,'triangle'],[2,.25,'sine'],[1.006,.12,'sawtooth']])tone([260,520,560,540,330].map(x=>x*m*p),3.2,v*k,{type,delay,att:.6,vib:7*m,low:1400});};
+const bell=(delay=0)=>[1,2.4,3,4.2].forEach((m,i)=>tone([110*m,109*m],3.5-i*.5,.14/(i+1),{delay,att:.005}));
+const birds=()=>{for(let i=0;i<7;i++)tone([2400+Math.random()*900,3600,2800],.14,.05,{delay:.2+i*.22+Math.random()*.1});};
+function startSound(){
+  if(ac)return ac.resume();
+  ac=new AudioContext();out=ac.createGain();out.connect(ac.destination);
+  const echo=ac.createDelay(1),fb=ac.createGain();echo.delayTime.value=.38;fb.gain.value=.3;
+  out.connect(echo).connect(fb).connect(echo);fb.connect(ac.destination);
+}
+addEventListener('pointerdown',startSound);
+$('#mute').onclick=()=>{muted=!muted;startSound();out.gain.value=muted?0:1;$('#mute').textContent=muted?'🔇':'🔊';};
+function phaseSound(p){
+  if(p==='night'){bell();bell(1.3);howl(1.6);}else if(p==='day')birds();
+  else if(p==='end'){bell();howl(.5);howl(.9,1.25,.1);}
+}
+document.addEventListener('click',e=>{if(e.target.closest('button,.card,.role'))tone([190,90],.09,.22,{type:'triangle',att:.004,low:900});});
+
+// แต่งตัวละคร: [ผิว, ทรงผม, สีผม, ชุด, หมวก]
+const PARTS=['สีผิว','ทรงผม','สีผม','ชุด','หมวก'];
+const SKIN=['#ffe0c2','#f1c27d','#d9a066','#a9714b','#7a4a2e','#cfd8d0'];
+const HAIR=['#111','#5b3418','#d9a520','#b3201a','#ddd','#5b3fa0'];
+const CLOTH=['#7a0a0a','#1d3557','#2d6a4f','#333','#6a2c70','#b5651d'];
+const STYLE=['','M26 36Q28 12 50 14Q72 12 74 36Q50 24 26 36Z','M24 62Q18 12 50 12Q82 12 76 62L68 34Q50 24 32 34Z','M26 36L30 10L40 22L50 6L60 22L70 10L74 36Q50 24 26 36Z','M26 36Q28 14 50 14Q72 14 74 36ZM70 24Q94 30 84 64Q80 40 68 34Z','M42 24L46 2L54 2L58 24Z'];
+const HAT=['','<path d="M22 28H78V23H66V4H34V23H22Z" fill="#111" stroke="#a00"/>','<path d="M28 26L26 4L44 18ZM72 26L74 4L56 18Z" fill="#555"/>','<path d="M28 24L30 6L40 16L50 4L60 16L70 6L72 24Z" fill="#e0b020"/>','<path d="M20 60Q14 6 50 6Q86 6 80 60L72 36Q50 12 28 36Z" fill="#8a0f0f"/>','<path d="M18 30L82 30L62 24L56 0L38 24Z" fill="#2a1145"/>'];
+const avatar=(l=[0,0,0,0,0],i=0)=>{
+  const skin=SKIN[l[0]],cloth=CLOTH[l[3]];
+  return `<svg class="hero" style="--d:-${(Date.now()+i*730)%12000}ms" viewBox="0 0 100 100" width="72" height="72"><g stroke="#3a1c28" stroke-width="2.5" stroke-linejoin="round"><ellipse cx="41" cy="94" rx="9" ry="5" fill="#3a1c28"/><ellipse cx="59" cy="94" rx="9" ry="5" fill="#3a1c28"/><g class="torso"><ellipse class="al" cx="31" cy="78" rx="6" ry="10" fill="${cloth}"/><ellipse class="ar" cx="69" cy="78" rx="6" ry="10" fill="${cloth}"/><path d="M33 92Q32 62 50 62Q68 62 67 92Z" fill="${cloth}"/><g class="head"><circle cx="50" cy="42" r="25" fill="${skin}"/><g class="eye" stroke="none"><ellipse cx="40" cy="45" rx="5" ry="6.5" fill="#2a1420"/><ellipse cx="60" cy="45" rx="5" ry="6.5" fill="#2a1420"/><circle cx="42" cy="42" r="2.2" fill="#fff"/><circle cx="62" cy="42" r="2.2" fill="#fff"/><circle cx="38.5" cy="48" r="1" fill="#fff"/><circle cx="58.5" cy="48" r="1" fill="#fff"/></g><g stroke="none" fill="#ff6f8a77"><ellipse cx="32" cy="53" rx="5" ry="3"/><ellipse cx="68" cy="53" rx="5" ry="3"/></g><path d="M45 54q2.5 4 5 0q2.5 4 5 0" fill="none" stroke-width="2" stroke-linecap="round"/><path d="${STYLE[l[1]]}" fill="${HAIR[l[2]]}"/>${HAT[l[4]]}</g></g></g></svg>`;
+};
+let look=[0,1,0,0,0];
+try{look=JSON.parse(localStorage.look)}catch{}
+function dress(){$('#preview').innerHTML=avatar(look);$('#opts').innerHTML=PARTS.map((n,i)=>`<button data-p="${i}">${n} ▸</button>`).join('');}
+$('#opts').onclick=e=>{const i=e.target.dataset.p;if(i===undefined)return;look[i]=(look[i]+1)%6;try{localStorage.look=JSON.stringify(look)}catch{}dress();if(ws?.readyState===1)tx({t:'look',look});};
+dress();
+const tx=o=>ws.send(JSON.stringify(o));
+$('#go').onclick=()=>{
+  const name=$('#name').value.trim(), room=discordRoom||location.hash.slice(1)||'main';
+  if(!name||!room)return;
+  const connect=()=>{
+    ws=new WebSocket(`${location.protocol==='https:'?'wss':'ws'}://${location.host}/werewolf/ws`);
+    ws.onopen=()=>{for(const x of [outs,ins]){x.forEach(p=>p.close());x.clear();}tx({t:'join',room,name,token,look});};
+    ws.onmessage=e=>{const m=JSON.parse(e.data);if(m.t==='error'){$('#game').innerHTML='<p>เกมกำลังเล่นอยู่หรือห้องเต็ม รอสักครู่ ระบบจะพาเข้าห้องเอง</p>';return ws.close();}if(m.t==='rtc')return signal(m);
+      deadline=Date.now()+(m.left||0);const k=m.phase+m.round;if(k!==key){phaseSound(m.phase);sel=null;key=k;}if(S&&S.phase!=='lobby'&&m.phase!=='lobby')for(const p of m.players)if(!p.alive&&S.players.find(o=>o.id===p.id)?.alive)die(p,S.phase==='vote'?'fire':'claw');S=m;render();};
+    ws.onclose=()=>setTimeout(connect,2000);
+  };
+  connect();$('#join').hidden=true;$('#talk').hidden=false;
+};
+const say=()=>{const i=$('#msg'),text=i.value.trim();if(text&&ws?.readyState===1){tx({t:'chat',text});i.value='';}};
+$('#say').onclick=say;$('#msg').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)say();};
+// [ฝ่าย, ความสามารถ]
+const INFO={
+villager:['ชาวบ้าน','ไม่มีพลังพิเศษ ช่วยกันคุย จับพิรุธ แล้วโหวตเผาหมาป่า'],
+wolf:['หมาป่า','ตั้งแต่คืนที่ 2 เลือกเหยื่อได้คืนละ 1 คน รู้ว่าใครเป็นหมาป่าด้วยกัน และคุยกันตอนกลางคืนได้'],
+seer:['ชาวบ้าน','ทุกคืนเลือกตรวจ 1 คน ว่าเป็นหมาป่าหรือไม่'],
+guard:['ชาวบ้าน','ตั้งแต่คืนที่ 2 ปกป้องคนอื่นได้คืนละ 1 คน ปกป้องตัวเองไม่ได้ และห้ามเลือกคนเดิมสองคืนติด'],
+witch:['ชาวบ้าน','มียาชุบและยาพิษอย่างละ 1 ขวด ใช้ได้คืนละ 1 อย่าง ยาชุบช่วยคนที่ถูกหมาป่ากัด ยาพิษกำจัดใครก็ได้'],
+hunter:['ชาวบ้าน','เมื่อถูกกำจัด เลือกยิงให้ตายตามไปได้ 1 คน'],
+prince:['ชาวบ้าน','ถ้าถูกโหวตเผาครั้งแรก จะเปิดตัวและรอดชีวิต'],
+mayor:['ชาวบ้าน','คะแนนโหวตของคุณนับเป็น 2 เสียง'],
+lycan:['ชาวบ้าน','อยู่ฝ่ายชาวบ้าน แต่เทพพยากรณ์จะเห็นว่าเป็นหมาป่า'],
+cursed:['ชาวบ้าน (จนกว่าจะถูกกัด)','ถ้าหมาป่ากัด จะไม่ตาย แต่กลายเป็นหมาป่า'],
+minion:['หมาป่า','รู้ว่าใครเป็นหมาป่า ช่วยให้หมาป่าชนะ แต่เทพพยากรณ์เห็นว่าไม่ใช่หมาป่า'],
+tanner:['ตัวคนเดียว','ชนะคนเดียวถ้าตัวเองถูกกำจัด ไม่ว่าด้วยวิธีใด']};
+const NAME={villager:'ชาวบ้าน',wolf:'มนุษย์หมาป่า',seer:'เทพพยากรณ์',guard:'บอดี้การ์ด',witch:'แม่มด',hunter:'นายพราน',prince:'เจ้าชาย',mayor:'นายกเทศมนตรี',lycan:'ลูกครึ่งหมาป่า',cursed:'ผู้ต้องคำสาป',minion:'สมุนรับใช้',tanner:'ยาจก'};
+const roleRow=(r,title='')=>`<div class="info">${ic(r,48)}<div>${title}<b>${NAME[r]}</b> <small>ฝ่าย${INFO[r][0]}</small><br>${INFO[r][1]}</div></div>`;
+const ic=(n,s=44)=>`<img src="icons/${n}.png" width="${s}" height="${s}" alt="" style="vertical-align:middle">`;
+
+// ไมค์: ผู้พูดต่อสายทางเดียวไปหาคนที่มีสิทธิ์ได้ยิน
+let mic=null;const outs=new Map(),ins=new Map();
+const peer=(map,id,out)=>{
+  map.get(id)?.close();
+  const pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'}]});map.set(id,pc);
+  pc.onicecandidate=e=>e.candidate&&tx({t:'rtc',to:id,out,ice:e.candidate});
+  pc.onconnectionstatechange=()=>{if(pc.connectionState==='failed'){pc.close();if(map.get(id)===pc)map.delete(id);}};
+  return pc;
+};
+function voice(){
+  const want=mic?S.voice:[];
+  for(const [id,pc] of outs)if(!want.includes(id)){pc.close();outs.delete(id);}
+  for(const id of want)if(!outs.has(id)){
+    const pc=peer(outs,id,true);mic.getTracks().forEach(t=>pc.addTrack(t,mic));
+    pc.createOffer().then(o=>pc.setLocalDescription(o)).then(()=>tx({t:'rtc',to:id,out:true,sdp:pc.localDescription}));
+  }
+  $('#mic').classList.toggle('on',!!mic);
+  $('#micText').textContent=!mic?'เปิดไมค์':S.voice.length?'ไมค์เปิดอยู่':'ช่วงนี้พูดไม่ได้';
+}
+let queue=Promise.resolve();
+const signal=m=>queue=queue.then(async()=>{
+  if(m.out){ // สายเข้า
+    let pc=ins.get(m.from);
+    if(m.sdp){
+      pc=peer(ins,m.from,false);
+      const au=new Audio();au.autoplay=true;pc.ontrack=e=>{au.srcObject=e.streams[0];au.play().catch(()=>{});};
+      await pc.setRemoteDescription(m.sdp);await pc.setLocalDescription(await pc.createAnswer());
+      tx({t:'rtc',to:m.from,sdp:pc.localDescription});
+    }else if(pc)await pc.addIceCandidate(m.ice);
+  }else{const pc=outs.get(m.from);if(!pc)return;if(m.sdp)await pc.setRemoteDescription(m.sdp);else await pc.addIceCandidate(m.ice);}
+}).catch(console.warn);
+let armed=0;const back=$('#back');
+back.onclick=()=>{
+  if(armed){clearTimeout(armed);armed=0;back.textContent='← กลับห้องรอ';return tx({t:'lobby'});}
+  back.textContent='กดอีกครั้งเพื่อจบเกมนี้';armed=setTimeout(()=>{armed=0;back.textContent='← กลับห้องรอ';},3000);
+};
+$('#guide').onclick=()=>{$('#pages').innerHTML=Object.keys(INFO).map(r=>roleRow(r)).join('');$('#book').showModal();$('#book').scrollTop=0;};
+$('#shut').onclick=()=>$('#book').close();
+$('#book').onclick=e=>{if(e.target===e.currentTarget)e.currentTarget.close();};
+$('#mic').onclick=async()=>{
+  if(mic){mic.getTracks().forEach(t=>t.stop());mic=null;}
+  else try{mic=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}});}catch{return alert('เปิดไมค์ไม่ได้ กรุณาอนุญาตการใช้ไมโครโฟน');}
+  if(S)voice();
+};
+if(discordRoom)$('#mic').hidden=true; // ใน Discord ใช้ห้องเสียง
+const TITLE={lobby:'รอผู้เล่น',night:'กลางคืน',witch:'แม่มดตัดสินใจ',day:'พูดคุยหาหมาป่า',vote:'โหวตเผา',hunter:'นายพรานเลือกยิง',end:'จบเกม'};
+let deadline=0;
+const secs=()=>Math.max(0,Math.ceil((deadline-Date.now())/1000));
+const mmss=()=>`${Math.floor(secs()/60)}:${String(secs()%60).padStart(2,'0')}`;
+setInterval(()=>{const c=$('#clock'),b=$('#big');if(c)c.textContent=secs();if(b){b.textContent=mmss();$('#tube').style.width=secs()/(S.round===1?20:100)*100+'%';}},250);
+const fx=[];
+function die(p,kind){fx.push([p,kind]);if(fx.length===1)playDeath();}
+function playDeath(){
+  const [p,kind]=fx[0],d=document.createElement('div');d.className='death '+kind;
+  d.innerHTML=`<div class="victim">${avatar(p.look)}</div>`+(kind==='fire'?'<s></s>'.repeat(9):'<i></i><i></i><i></i>')+`<h2>${esc(p.name)} ${kind==='fire'?'ถูกเผา':'ถูกกำจัด'}</h2>`;
+  document.body.append(d);tone([140,32],.9,.5,{type:'sawtooth',low:600});tone([900,120],.35,.18,{type:'square',low:2500});
+  setTimeout(()=>{d.remove();fx.shift();if(fx.length)playDeath();},2800);
+}
+function fit(){
+  const el=$('#fit');el.style.zoom=1;const log=$('#log');if(log)log.style.maxHeight='';
+  for(let i=0;i<3;i++){const r=$('main').clientHeight/el.getBoundingClientRect().height;if(r>=1)break;el.style.zoom=Number(el.style.zoom)*r*.99;}
+  // ให้ประวัติยืดใช้พื้นที่ว่างที่เหลือด้านล่าง
+  if(log){const free=$('main').clientHeight-el.getBoundingClientRect().height;if(free>4)log.style.maxHeight=log.offsetHeight+(free-4)/el.style.zoom+'px';}
+}
+new ResizeObserver(()=>requestAnimationFrame(fit)).observe($('main'));
+addEventListener('load',fit);
+function render(){
+  const {me,phase,roles}=S;
+  $('#back').hidden=!S.host||phase==='lobby';$('#dress').hidden=phase!=='lobby';$('.logo').hidden=phase!=='lobby';
+  document.body.className=['day','end'].includes(phase)?'day':['vote','hunter'].includes(phase)?'vote':'';
+  const top={night:'night',witch:'witch',day:'day',vote:'vote',hunter:'hunter'}[phase];
+  let h=`<h2>${top?ic(top,36)+' ':''}${TITLE[phase]}${S.winner?': '+esc(S.winner):''}</h2>`;
+  if(me.role&&phase!=='lobby')h+=roleRow(me.role,`บทบาทของคุณ${me.alive?'':' (ตายแล้ว)'}<br>`)+(me.notes.length?`<p>${me.notes.map(esc).join('<br>')}</p>`:'');
+  if(me.victim)h+=`<p>คืนนี้ ${esc(me.victim)} ถูกหมาป่าเล่นงาน</p>`;
+  h+='<div class="grid">'+S.players.map(p=>`<div class="card ${p.alive?'':'dead'} ${sel===p.id?'sel':''}" data-id="${p.id}">${avatar(p.look,S.players.indexOf(p))}<br>${esc(p.name)}${p.online?'':' ⚠️'}<br><small>${p.role&&phase!=='lobby'?roles[p.role][0]:'&nbsp;'}</small></div>`).join('')+'</div>';
+  if(me.canAct){
+    h+='<p>แตะการ์ดเพื่อเลือก</p><button data-a="act">ยืนยัน</button>';
+    if(phase==='witch'){if(me.victim)h+='<button data-a="heal">ชุบชีวิต</button>';h+='<button data-a="skip">ไม่ใช้พลัง</button>';if(!me.poison)h+='<p>ยาพิษใช้ไปแล้ว</p>';}
+    if(phase==='vote'||phase==='hunter')h+='<button data-a="skip">งดเว้น</button>';
+  }
+  if(phase==='lobby'){
+    const n=S.players.length, extra=Math.max(0,n-wolves-picks.length);
+    const score=picks.reduce((s,r)=>s+roles[r][1],wolves*roles.wolf[1]+extra);
+    if(S.host)h+=`<div class="panel step">${ic('wolf',32)} จำนวนหมาป่า<br><button data-a="less" aria-label="ลด">−</button><b>${wolves}</b><button data-a="more" aria-label="เพิ่ม">+</button></div><div class="roles">`+
+      Object.keys(roles).filter(r=>r!=='wolf'&&r!=='villager').map(r=>`<label class="role"><input type="checkbox" value="${r}" ${picks.includes(r)?'checked':''}><span>${ic(r)}</span>${roles[r][0]}<small class="${roles[r][1]<0?'bad':''}">${roles[r][1]>0?'+':''}${roles[r][1]} แต้ม</small></label>`).join('')+
+      `</div><p>แต้มสมดุล: <b>${score}</b> (ยิ่งใกล้ 0 ยิ่งดี)</p><button data-a="start">เริ่มเกม (${n}/5 คนขึ้นไป)</button>`;
+    else h+='<p>รอเจ้าของห้องเริ่มเกม</p>';
+  }else if(S.host&&phase==='end')h+=`<p><button data-a="next">เล่นอีกรอบ</button></p>`;
+  else if(phase==='day')h+=`<div class="wait"><span>${S.round===1?'เข้าสู่คืนที่ 2':'รอโหวต'} <b id="big">${mmss()}</b></span><div class="tube"><i id="tube" style="width:${secs()/(S.round===1?20:100)*100}%"></i></div></div>`;
+  if(phase!=='lobby'&&phase!=='day'&&phase!=='end')h+=`<p>${me.canAct?'เลือกภายใน':'รอผู้เล่นตัดสินใจ'} <b id="clock">${secs()}</b> วินาที</p>`;
+  h+=`<div id="log">${S.log.map(l=>`<div>${esc(l)}</div>`).reverse().join('')}</div>`;
+  $('#game').innerHTML=h;
+  $('#chat').innerHTML=S.chat.map(c=>`<div class="msg ${c.from===me.id?'mine':''}"><b>${c.to==='wolf'?ic('wolf',16)+' ':c.to==='dead'?ic('dead',16)+' ':''}${esc(c.name)}</b>${esc(c.text)}</div>`).join('');
+  $('#chat').scrollTop=1e6;
+  voice();fit();
+}
+$('#game').onclick=e=>{
+  const card=e.target.closest('.card'), a=e.target.dataset.a;
+  if(card&&S.me.canAct){sel=card.dataset.id;render();}
+  if(a==='act'&&sel)tx({t:'act',target:sel});
+  if(a==='heal')tx({t:'act',heal:true});
+  if(a==='skip')tx({t:'act'});
+  if(a==='start')tx({t:'start',roles:picks,wolves});
+  if(a==='next')tx({t:'next'});
+  if(a==='less'||a==='more'){wolves=Math.min(5,Math.max(1,wolves+(a==='more'?1:-1)));render();}
+};
+$('#game').onchange=()=>{
+  picks=[...document.querySelectorAll('#game :checked')].map(x=>x.value);
+  render();
+};
+</script></html>
