@@ -3,4 +3,5 @@ RUN apt-get update && apt-get install -y --no-install-recommends python3 python3
 WORKDIR /app
 COPY . .
 RUN cd games/werewolf && npm install
+RUN cd games/cheese && npm install && npm run build
 CMD ["node","server.js"]
