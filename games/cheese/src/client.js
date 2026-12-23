@@ -52,6 +52,8 @@ function connect(){
 }
 
 let mic=null,seen=0;const peers={};
+// เบราว์เซอร์อาจบล็อกเสียงจนกว่าผู้ใช้จะแตะหน้าจอ: ลองเล่นใหม่ทุกครั้งที่แตะ
+addEventListener('click',()=>Object.values(peers).forEach(x=>x.audio.srcObject&&x.audio.play().catch(()=>{})),true);
 function chat(){
   const c=S.chat,open=$('#chat').className==='show';
   $('#ct').textContent=S.you.dead?'แชทวิญญาณ':S.phase==='night'?'กลางคืน ห้ามคุย':'แชทคนเป็น';
