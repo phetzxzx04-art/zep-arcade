@@ -36,6 +36,7 @@ main{display:flex;flex-wrap:wrap;justify-content:center;gap:48px;padding:24px 16
 @keyframes drop{from{transform:translateY(-60vh)}}
 </style>
 <canvas id="bg"></canvas>
+<small style="position:fixed;right:8px;bottom:6px;opacity:.6">v3</small>
 <button id="mute">เสียง: เปิด</button>
 <div id="load"><img src="/hub/logo.png" alt="ZEP"><h1>ARCADE CABINET</h1><button id="coin">หยอดเหรียญเพื่อเริ่ม</button><div id="bar" hidden></div><p id="msg" aria-live="polite"></p></div>
 <header><img src="/hub/logo.png" alt="ZEP"><h1>ZEP Arcade cabinet</h1><p>เลือกตู้ที่อยากเล่น</p></header>
@@ -80,16 +81,16 @@ function draw(ms){
   box('#000',0,0,W,H);
   const g=x.createLinearGradient(0,0,0,hz);g.addColorStop(0,'#000');g.addColorStop(1,'#360000');x.fillStyle=g;x.fillRect(0,0,W,hz);
   for(let i=-1;i<W/90+1;i++){
-    const a=i*90+(t*40)%90,k=i-Math.floor(t*40/90);
+    const a=i*90+(t*90)%90,k=i-Math.floor(t*90/90);
     box('#140000',a,hz-150,66,150);box('#4a0000',a,hz-150,66,20);
     box(Math.sin(t*3+k*2.3)>0?'#8a1010':'#5a0808',a+10,hz-115,46,38);box('#ff2a2a',a+6,hz-62,54,4);
   }
   x.strokeStyle='#ff2a2a66';x.lineWidth=1.5;x.beginPath();
   for(let i=-12;i<=12;i++){x.moveTo(W/2+i*30,hz);x.lineTo(W/2+i*W*.22,H);}
-  for(let i=0;i<10;i++){const p=((i+t*1.4)%10)/10,y=hz+p*p*(H-hz);x.moveTo(0,y);x.lineTo(W,y);}
+  for(let i=0;i<10;i++){const p=((i+t*3)%10)/10,y=hz+p*p*(H-hz);x.moveTo(0,y);x.lineTo(W,y);}
   x.stroke();
   for(let i=0;i<W/28;i++)box((i+Math.floor(t*5))%3?'#4a0000':'#ffb0a0',i*28+10,3,7,7);
-  for(let i=0;i<18;i++){const y=H-((t*(20+i%5*9)+i*97)%(H+20)),w=Math.abs(Math.sin(t*2+i))*8+2;box('#ffcf6a55',(i*211)%W-w/2,y,w,10);}
+  for(let i=0;i<18;i++){const y=H-((t*(70+i%5*30)+i*97)%(H+20)),w=Math.abs(Math.sin(t*2+i))*8+2;box('#ffcf6a55',(i*211)%W-w/2,y,w,10);}
   requestAnimationFrame(draw);
 }
 requestAnimationFrame(draw);
