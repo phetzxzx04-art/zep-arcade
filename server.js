@@ -7,7 +7,7 @@ const CT_ENV={DISCORD_CLIENT_ID:(process.env.CLIENT_ID||process.env.DISCORD_CLIE
 for(const [cmd,file,dir,port,extra] of [[process.env.PYTHON||'python3','server.py','uno',UNO],['node','server.js','werewolf',WW],['node','server.js','cheese',CT,CT_ENV],['node','server.js','deadlast',DL,CT_ENV],['node','server.js','setthi',ST,CT_ENV]])
   spawn(cmd,[file],{cwd:path.join(__dirname,'games',dir),env:{...process.env,...extra,PORT:port},stdio:'inherit'})
     .on('exit',c=>{console.error(dir+' หยุดทำงาน',c);process.exit(1);});
-const HUB={'/':['index.html','text/html; charset=utf-8'],'/hub/logo.png':['logo.png','image/png'],'/hub/wolf.png':['wolf.png','image/png'],'/hub/cheese.svg':['cheese.svg','image/svg+xml'],'/hub/deadlast.svg':['deadlast.svg','image/svg+xml'],'/hub/setthi.png':['setthi.png','image/png']};
+const HUB={'/':['index.html','text/html; charset=utf-8'],'/hub/logo.png':['logo.png','image/png'],'/hub/wolf.png':['wolf.png','image/png'],'/hub/cheese.svg':['cheese.svg','image/svg+xml'],'/hub/deadlast.svg':['deadlast.svg','image/svg+xml'],'/hub/setthi.svg':['setthi.svg','image/svg+xml']};
 function route(url){
   if(url.startsWith('/werewolf/'))return [WW,url.slice(9)];
   if(url.startsWith('/uno/'))return [UNO,url.slice(4)];
