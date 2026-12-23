@@ -1,0 +1,4 @@
+{"name":"khuen-baeng-thong","version":"1.0.0","type":"module",
+"scripts":{"build":"esbuild sdk.js --bundle --minify --format=esm --outfile=public/sdk.bundle.js","start":"node server.js"},
+"dependencies":{"@discord/embedded-app-sdk":"^1.9.0","esbuild":"^0.24.0","express":"^4.21.0","socket.io":"^4.8.0"},
+"engines":{"node":">=18"}}

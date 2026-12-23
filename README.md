@@ -3,6 +3,7 @@
     pip install aiohttp
     cd games/werewolf && npm install && cd ../..
     cd games/cheese && npm install && npm run build && cd ../..
+    cd games/deadlast && npm install && npm run build && cd ../..
     node server.js        (Windows: ตั้ง PYTHON=python ก่อน)
 เปิด http://localhost:3000
 ## ขึ้น Render

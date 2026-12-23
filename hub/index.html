@@ -8,7 +8,7 @@ body{min-height:100vh;background:#000;color:#ffe9c7;font:300 16px Mitr,sans-seri
 canvas{position:fixed;inset:0;width:100%;height:100%;z-index:-1}
 h1{font:30px/1.6 'Press Start 2P',monospace;text-shadow:4px 4px #360000,0 0 18px #ff2a2a}
 header{padding:20px 10px 0}header img{width:170px;filter:drop-shadow(0 0 12px #ff2a2a)}
-main{display:flex;justify-content:center;gap:48px;padding:20px 16px 24px}
+main{display:flex;justify-content:center;gap:32px;padding:20px 16px 24px}
 .cab{width:300px;color:inherit;text-decoration:none;filter:drop-shadow(0 14px 20px #000);transition:transform .2s}
 .cab:hover,.cab:focus-visible{transform:translateY(-10px) scale(1.03);filter:drop-shadow(0 0 22px #ff2a2a);outline:0}
 .top{background:#360000;border:4px solid #ff2a2a;border-radius:18px 18px 4px 4px;padding:14px 4px;font:16px 'Press Start 2P',monospace;text-shadow:0 0 10px #ff2a2a}
@@ -41,7 +41,7 @@ body:has(#load:not([hidden])) :is(header,main){visibility:hidden}
 @keyframes drop{from{transform:translateY(-60vh)}}
 </style>
 <canvas id="bg"></canvas>
-<small style="position:fixed;right:8px;bottom:6px;opacity:.7;z-index:9">v7</small>
+<small style="position:fixed;right:8px;bottom:6px;opacity:.7;z-index:9">v8</small>
 <button id="mute">เสียง: เปิด</button>
 <div id="load"><img src="/hub/logo.png" alt="ZEP"><h1>ARCADE CABINET</h1><button id="coin">หยอดเหรียญเพื่อเริ่ม</button><div id="bar" hidden></div><p id="msg" aria-live="polite"></p></div>
 <div id="fit"><header><img src="/hub/logo.png" alt="ZEP"><h1>ZEP Arcade cabinet</h1><p>เลือกตู้ที่อยากเล่น</p></header>
@@ -49,6 +49,7 @@ body:has(#load:not([hidden])) :is(header,main){visibility:hidden}
 <a class="cab" href="/uno/"><div class="top">UNO</div><div class="body"><div class="screen"><div class="cards"><i style="--i:0;background:#c81e1e;rotate:-12deg">7</i><i style="--i:1;background:#1d4ed8">+2</i><i style="--i:2;background:#15803d;rotate:12deg">+4</i></div></div></div><div class="deck"><span class="stick"></span><span class="dot"></span><span class="dot"></span></div><div class="base"><b>เล่น UNO</b><p>2–10 คน</p></div></a>
 <a class="cab" href="/werewolf/"><div class="top">WEREWOLF</div><div class="body"><div class="screen"><div class="moon"></div><img src="/hub/wolf.png" alt=""></div></div><div class="deck"><span class="stick"></span><span class="dot"></span><span class="dot"></span></div><div class="base"><b>เล่น Werewolf</b><p>5–20 คน</p></div></a>
 <a class="cab" href="/cheese/"><div class="top">CHEESE THIEF</div><div class="body"><div class="screen"><img class="heist" src="/hub/cheese.svg" alt=""></div></div><div class="deck"><span class="stick"></span><span class="dot"></span><span class="dot"></span></div><div class="base"><b>เล่น Cheese Thief</b><p>4–8 คน</p></div></a>
+<a class="cab" href="/deadlast/"><div class="top">DEAD LAST</div><div class="body"><div class="screen"><img class="heist" src="/hub/deadlast.svg" alt=""></div></div><div class="deck"><span class="stick"></span><span class="dot"></span><span class="dot"></span></div><div class="base"><b>เล่น Dead Last</b><p>6–12 คน</p></div></a>
 </main></div>
 <script>
 const $=s=>document.querySelector(s);
@@ -75,7 +76,7 @@ $('#coin').onclick=()=>{
   beep(988,0,.08);beep(1319,.09,.45); // เหรียญ
   const lead=[523,659,784,1047,784,1047,1319,0,1175,988,784,988,1047,1319,1568,2093];
   lead.forEach((f,i)=>{const t=.6+i*.19;if(f)beep(f,t,.16);if(!(i%2))beep([131,131,147,196][i>>2],t,.3,'triangle',.2);});
-  [...bar.children].forEach((c,i)=>setTimeout(()=>{c.className='on';$('#msg').textContent=i<4?'กำลังเปิดตู้…':i<8?'กำลังสับไพ่…':i<12?'กำลังปลุกหมาป่า…':'กำลังซ่อนชีส…';},600+i*190));
+  [...bar.children].forEach((c,i)=>setTimeout(()=>{c.className='on';$('#msg').textContent=i<4?'กำลังเปิดตู้…':i<8?'กำลังสับไพ่…':i<12?'กำลังปลุกหมาป่า…':i<14?'กำลังซ่อนชีส…':'กำลังกองทอง…';},600+i*190));
   setTimeout(done,4100);
 };
 document.querySelectorAll('.cab').forEach(a=>{
