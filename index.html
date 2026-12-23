@@ -1,0 +1,96 @@
+<!doctype html><html lang="th"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ZEP Arcade cabinet</title>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Mitr:wght@300;500&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0}[hidden]{display:none!important}
+body{min-height:100vh;background:#000;color:#ffe9c7;font:300 16px Mitr,sans-serif;text-align:center;overflow-x:hidden}
+canvas{position:fixed;inset:0;width:100%;height:100%;z-index:-1}
+h1{font:clamp(17px,4.6vw,34px)/1.6 'Press Start 2P',monospace;text-shadow:4px 4px #360000,0 0 18px #ff2a2a}
+header{padding:20px 10px 0}header img{width:min(42vw,170px);filter:drop-shadow(0 0 12px #ff2a2a)}
+main{display:flex;flex-wrap:wrap;justify-content:center;gap:48px;padding:24px 16px 60px}
+.cab{width:min(86vw,300px);color:inherit;text-decoration:none;filter:drop-shadow(0 14px 20px #000);transition:transform .2s}
+.cab:hover,.cab:focus-visible{transform:translateY(-10px) scale(1.03);filter:drop-shadow(0 0 22px #ff2a2a);outline:0}
+.top{background:#360000;border:4px solid #ff2a2a;border-radius:18px 18px 4px 4px;padding:14px 4px;font:16px 'Press Start 2P',monospace;text-shadow:0 0 10px #ff2a2a}
+.body{background:linear-gradient(90deg,#000,#360000 12% 88%,#000);padding:14px 22px}
+.screen{height:190px;background:#000;border:8px solid #111;border-radius:14px;position:relative;overflow:hidden;display:grid;place-items:center}
+.screen::after{content:'';position:absolute;inset:0;background:repeating-linear-gradient(transparent 0 3px,#0009 3px 4px)}
+.cards{display:flex}.cards i{width:54px;height:82px;margin:0 -7px;border:4px solid #fff;border-radius:8px;font:500 24px/74px Mitr;font-style:normal;animation:bob 1.6s calc(var(--i)*-.4s) ease-in-out infinite alternate}
+.screen img{width:120px;animation:bob 2s ease-in-out infinite alternate}
+.moon{position:absolute;width:150px;height:150px;border-radius:50%;background:#360000;box-shadow:0 0 50px #ff2a2a}
+.screen img{position:relative}
+.deck{height:64px;background:#111;border-block:4px solid #ff2a2a;display:flex;align-items:center;justify-content:space-around;transform:perspective(200px) rotateX(18deg)}
+.stick{width:26px;height:26px;border-radius:50%;background:#ff2a2a;box-shadow:0 12px 0 -8px #999;animation:stick 2s ease-in-out infinite}
+.dot{width:24px;height:24px;border-radius:50%;background:#ff2a2a;box-shadow:0 5px #360000}
+.base{background:linear-gradient(90deg,#000,#360000 20% 80%,#000);padding:16px 10px 26px}
+.base b{display:block;font-weight:500;font-size:20px;background:#ff2a2a;color:#000;border-radius:8px;padding:6px;box-shadow:0 5px #7a0000}
+.base p{margin-top:12px}
+#load{position:fixed;inset:0;z-index:5;background:radial-gradient(#360000,#000 75%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:26px;transition:opacity .5s}
+#load img{width:min(70vw,320px);animation:drop 1.1s cubic-bezier(.3,1.5,.5,1)}
+#coin,#mute{font:500 18px Mitr;cursor:pointer;background:#ff2a2a;color:#000;border:0;border-radius:8px;padding:10px 22px;box-shadow:0 5px #7a0000}
+#coin{animation:blink 1.1s steps(2) infinite}
+#bar{display:flex;gap:4px;border:3px solid #ffe9c7;padding:4px}#bar i{width:13px;height:20px;background:#000}#bar i.on{background:#ff2a2a}
+#mute{position:fixed;top:10px;right:10px;z-index:6;font-size:14px;padding:6px 12px}
+@keyframes bob{to{transform:translateY(-10px) rotate(3deg)}}
+@keyframes stick{30%{translate:-6px}70%{translate:6px}}
+@keyframes blink{50%{opacity:.45}}
+@keyframes drop{from{transform:translateY(-60vh)}}
+</style>
+<canvas id="bg"></canvas>
+<button id="mute">เสียง: เปิด</button>
+<div id="load"><img src="/hub/logo.png" alt="ZEP"><h1>ARCADE CABINET</h1><button id="coin">หยอดเหรียญเพื่อเริ่ม</button><div id="bar" hidden></div><p id="msg" aria-live="polite"></p></div>
+<header><img src="/hub/logo.png" alt="ZEP"><h1>ZEP Arcade cabinet</h1><p>เลือกตู้ที่อยากเล่น</p></header>
+<main>
+<a class="cab" href="/uno/"><div class="top">UNO</div><div class="body"><div class="screen"><div class="cards"><i style="--i:0;background:#c81e1e;rotate:-12deg">7</i><i style="--i:1;background:#1d4ed8">+2</i><i style="--i:2;background:#15803d;rotate:12deg">+4</i></div></div></div><div class="deck"><span class="stick"></span><span class="dot"></span><span class="dot"></span></div><div class="base"><b>เล่น UNO</b><p>2–10 คน</p></div></a>
+<a class="cab" href="/werewolf/"><div class="top">WEREWOLF</div><div class="body"><div class="screen"><div class="moon"></div><img src="/hub/wolf.png" alt=""></div></div><div class="deck"><span class="stick"></span><span class="dot"></span><span class="dot"></span></div><div class="base"><b>เล่น Werewolf</b><p>5–20 คน</p></div></a>
+</main>
+<script>
+const $=s=>document.querySelector(s);
+let ac,vol,muted=false;
+try{muted=localStorage.zmute==='1'}catch{}
+// เสียง 8 บิตสังเคราะห์เอง
+function beep(f,t=0,d=.1,type='square',v=.08){
+  if(!ac)return;const o=ac.createOscillator(),g=ac.createGain(),s=ac.currentTime+t;
+  o.type=type;o.frequency.value=f;g.gain.setValueAtTime(v,s);g.gain.exponentialRampToValueAtTime(.001,s+d);
+  o.connect(g).connect(vol);o.start(s);o.stop(s+d);
+}
+function audio(){if(!ac){ac=new AudioContext();vol=ac.createGain();vol.connect(ac.destination);vol.gain.value=muted?0:1;}ac.resume();}
+const label=()=>$('#mute').textContent='เสียง: '+(muted?'ปิด':'เปิด');label();
+$('#mute').onclick=()=>{muted=!muted;audio();vol.gain.value=muted?0:1;label();try{localStorage.zmute=muted?'1':'0'}catch{}};
+const done=()=>{$('#load').style.opacity=0;setTimeout(()=>$('#load').hidden=true,500);try{sessionStorage.zin=1}catch{}};
+try{if(sessionStorage.zin)$('#load').hidden=true}catch{}
+$('#coin').onclick=()=>{
+  audio();$('#coin').hidden=true;const bar=$('#bar');bar.hidden=false;bar.innerHTML='<i></i>'.repeat(16);
+  beep(988,0,.08);beep(1319,.09,.45); // เหรียญ
+  const lead=[523,659,784,1047,784,1047,1319,0,1175,988,784,988,1047,1319,1568,2093];
+  lead.forEach((f,i)=>{const t=.6+i*.19;if(f)beep(f,t,.16);if(!(i%2))beep([131,131,147,196][i>>2],t,.3,'triangle',.2);});
+  [...bar.children].forEach((c,i)=>setTimeout(()=>{c.className='on';$('#msg').textContent=i<6?'กำลังเปิดตู้…':i<12?'กำลังสับไพ่…':'กำลังปลุกหมาป่า…';},600+i*190));
+  setTimeout(done,4100);
+};
+document.querySelectorAll('.cab').forEach(a=>{
+  a.href+=location.search; // ให้พารามิเตอร์ Discord ติดไปด้วย
+  a.onpointerenter=a.onfocus=()=>beep(660,0,.06);
+  a.onclick=e=>{if(e.ctrlKey||e.metaKey||e.shiftKey)return;e.preventDefault();audio();[523,784,1047,1568].forEach((f,i)=>beep(f,i*.07));setTimeout(()=>location.href=a.href,400);};
+});
+addEventListener('pageshow',e=>{if(e.persisted)$('#load').hidden=true;});
+// พื้นหลังร้านตู้เกม: ไฟราว แถวตู้เลื่อน พื้นนีออน เหรียญลอย
+const c=$('#bg'),x=c.getContext('2d');
+const box=(col,a,b,w,h)=>{x.fillStyle=col;x.fillRect(a,b,w,h);};
+function draw(ms){
+  const t=ms/1000,W=c.width=innerWidth,H=c.height=innerHeight,hz=H*.66;
+  box('#000',0,0,W,H);
+  const g=x.createLinearGradient(0,0,0,hz);g.addColorStop(0,'#000');g.addColorStop(1,'#360000');x.fillStyle=g;x.fillRect(0,0,W,hz);
+  for(let i=-1;i<W/90+1;i++){
+    const a=i*90+(t*40)%90,k=i-Math.floor(t*40/90);
+    box('#140000',a,hz-150,66,150);box('#4a0000',a,hz-150,66,20);
+    box(Math.sin(t*3+k*2.3)>0?'#8a1010':'#5a0808',a+10,hz-115,46,38);box('#ff2a2a',a+6,hz-62,54,4);
+  }
+  x.strokeStyle='#ff2a2a66';x.lineWidth=1.5;x.beginPath();
+  for(let i=-12;i<=12;i++){x.moveTo(W/2+i*30,hz);x.lineTo(W/2+i*W*.22,H);}
+  for(let i=0;i<10;i++){const p=((i+t*1.4)%10)/10,y=hz+p*p*(H-hz);x.moveTo(0,y);x.lineTo(W,y);}
+  x.stroke();
+  for(let i=0;i<W/28;i++)box((i+Math.floor(t*5))%3?'#4a0000':'#ffb0a0',i*28+10,3,7,7);
+  for(let i=0;i<18;i++){const y=H-((t*(20+i%5*9)+i*97)%(H+20)),w=Math.abs(Math.sin(t*2+i))*8+2;box('#ffcf6a55',(i*211)%W-w/2,y,w,10);}
+  requestAnimationFrame(draw);
+}
+requestAnimationFrame(draw);
+</script>
