@@ -1,6 +1,6 @@
 import http from 'http'; import fs from 'fs'; import {WebSocketServer} from 'ws';
 import {relayVoice} from './voice-server.js';
-const CH=[['พ่อค้า','bag','ซื้อที่ดินถูกลง 20%'],['เจ้าสัว','coin','เก็บค่าเช่าได้เพิ่ม 25%'],['นักเดินทาง','compass','ผ่านจุดเริ่มต้นรับ 3,000 (ปกติ 2,000)'],['โจร','thief','ขโมยเงินคนอื่น 20% ได้ 2 ครั้ง (ห้ามซ้ำคน)'],['นักปราชญ์','book','คำถามถูกตัดตัวเลือกผิดออก 1 ข้อ'],['หมอดู','orb','ไม่โดนการ์ดเสียเงินและการ์ดล้มละลาย'],['นักต่อรอง','deal','จ่ายค่าเช่าถูกลง 25%']];
+const CH=[['พ่อค้า','bag','ซื้อที่ดินถูกลง 20%'],['เจ้าสัว','coin','เก็บค่าเช่าได้เพิ่ม 25%'],['นักเดินทาง','compass','ผ่านจุดเริ่มต้นรับ 3,000 (ปกติ 2,000)'],['โจร','thief','ขโมยเงิน 20% ได้ 2 ครั้ง และเดินผ่านใครได้คนละ 300'],['นักปราชญ์','book','คำถามถูกตัดตัวเลือกผิดออก 1 ข้อ'],['หมอดู','orb','ไม่โดนการ์ดเสียเงินและการ์ดล้มละลาย'],['นักแข่ง','race','วนครบ 1 รอบแล้ว ทอยเพิ่มได้รอบละ 1 ครั้ง']];
 // ประเทศ, 2 เมือง, คำถาม, ตัวเลือก (ข้อแรกถูก)
 const C=[['บรูไน','บันดาร์เสรีเบกาวัน','เซเรีย','สกุลเงินของบรูไนคือ','ดอลลาร์','ริงกิต','เปโซ'],
 ['กัมพูชา','พนมเปญ','เสียมราฐ','นครวัดอยู่ใกล้เมืองใด','เสียมราฐ','พระตะบอง','กำปอต'],
@@ -33,12 +33,12 @@ const lands=C.flatMap((c,k)=>[0,1].map(j=>({n:c[j+1],c:k,price:1000+k*240+j*100,
 const B=[];let li=0;
 for(let i=0;i<36;i++){const x={0:['go','จุดเริ่มต้น'],9:['jail','คุก'],18:['rest','จุดพัก'],27:['gojail','ไปเข้าคุก'],4:['card','ดวงนำโชค'],13:['card','เสี่ยงดวง'],22:['card','ดวงนำโชค'],31:['card','เสี่ยงดวง']}[i];
  B.push(x?{type:x[0],n:x[1]}:{type:'land',...lands[li++]});}
-const CARDS=[['ถูกรางวัล รับ 2,000',2000],['ขายของดี รับ 1,000',1000],['ได้โบนัส รับ 500',500],['ค่าซ่อมบ้าน จ่าย 1,000',-1000],['ค่ารักษาพยาบาล จ่าย 500',-500],['ภาษีที่ดิน จ่าย 1,500',-1500],['กลับจุดเริ่มต้น',0,'go'],['ไปเข้าคุก',0,'jail'],['เดินหน้า 3 ช่อง',0,'fwd'],['ทำบุญ จ่าย 300',-300],['เงินปันผล รับ 800',800],['ล้มละลาย ที่ดินแพงสุด 2 แปลงหายไป',0,'bust']];
+const CARDS=[['ถูกรางวัล รับ 2,000',2000],['ขายของดี รับ 1,000',1000],['ได้โบนัส รับ 500',500],['ค่าซ่อมบ้าน จ่าย 1,000',-1000],['ค่ารักษาพยาบาล จ่าย 500',-500],['ภาษีที่ดิน จ่าย 1,500',-1500],['กลับจุดเริ่มต้น',0,'go'],['ไปเข้าคุก',0,'jail'],['เดินหน้า 3 ช่อง',0,'fwd'],['ทำบุญ จ่าย 300',-300],['เงินปันผล รับ 800',800],['ล้มละลาย ที่ดินแพงสุด 1 แปลงหายไป',0,'bust']];
 const rnd=n=>Math.random()*n|0, shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
 const newRoom=()=>({players:[],socks:new Map(),phase:'lobby',turn:0,own:{},log:[],dice:[]});
 const R=newRoom();let emptyAt=0;
 function reset(r,keep){Object.assign(r,{ev:[],phase:'lobby',turn:0,own:{},log:[],n:0,dice:[],quiz:null,auc:null,trade:null,players:keep.map(({key,name,look})=>({key,name,look,money:15000,pos:0,jail:0,ch:null}))})}
-const look=a=>[5,6,4,4,3].map((n,i)=>{const v=a?.[i]|0;return v>=0&&v<n?v:0});
+const look=a=>[12,10,12,6,2,12,8,10,8].map((n,i)=>{const v=a?.[i]|0;return v>=0&&v<n?v:0});
 const say=(r,m)=>{r.log.unshift(m);r.n=(r.n||0)+1;r.log.length=Math.min(r.log.length,100)};
 // เหตุการณ์สำหรับเอฟเฟคฝั่งหน้าจอ
 let eid=0;
@@ -55,8 +55,8 @@ function pay(r,i,amt,to){const p=r.players[i];p.money-=amt;
  for(const s of owned(r,i)){if(p.money>=0)break;if(!r.own[s].m){r.own[s].m=true;p.money+=B[s].price/2;say(r,`${p.name} จำนอง ${B[s].n} ใช้หนี้`);fx(r,'mort',s,p.name)}}
  if(to!=null)r.players[to].money+=amt+Math.min(p.money,0);
  if(p.money<0)bust(r,i)}
-// การ์ดล้มละลาย: ที่ดินราคาสูงสุด 2 แปลงหายไป (กลับเป็นของธนาคาร)
-function seize(r,i){const p=r.players[i],lost=owned(r,i).sort((a,b)=>B[b].price-B[a].price).slice(0,2);
+// การ์ดล้มละลาย: ที่ดินราคาสูงสุด 1 แปลงหายไป (กลับเป็นของธนาคาร)
+function seize(r,i){const p=r.players[i],lost=owned(r,i).sort((a,b)=>B[b].price-B[a].price).slice(0,1);
  lost.forEach(s=>delete r.own[s]);say(r,lost.length?`${p.name} ล้มละลาย เสีย ${lost.map(s=>B[s].n).join(' และ ')}`:`${p.name} ล้มละลาย แต่ไม่มีที่ดินให้เสีย`);fx(r,'bust',lost[0],p.name)}
 function next(r){if(r.phase==='over')return;
  if(Date.now()>r.deadline){const a=r.players.map((p,i)=>[p,gems(r,i),p.money]).filter(x=>!x[0].out).sort((a,b)=>b[1]-a[1]||b[2]-a[2]);return finish(r,a[0][0],'หมดเวลา เพชรมากสุด')}
@@ -66,7 +66,7 @@ function land(r,depth=0){const i=r.turn,p=cur(r),s=p.pos,x=B[s];r.phase='end';
  else if(x.type==='land'){const o=r.own[s];
   if(!o||(o.m&&o.p!==i))r.phase='offer';
   else if(o.p===i&&!o.m&&(o.lv||0)<2)r.phase='upgrade';
-  else if(o.p!==i&&!o.m){let rent=x.price*0.3*(1+(o.lv||0));if(r.players[o.p].ch===1)rent*=1.25;if(p.ch===6)rent*=0.75;rent=Math.round(rent/10)*10;say(r,`${p.name} จ่ายค่าเช่า ${rent} ให้ ${r.players[o.p].name}`);stat(r.players[o.p]).rent+=Math.min(rent,Math.max(0,p.money));fx(r,'rent',s,p.name);pay(r,i,rent,o.p)}}
+  else if(o.p!==i&&!o.m){let rent=x.price*0.3*(1+(o.lv||0));if(r.players[o.p].ch===1)rent*=1.25;rent=Math.round(rent/10)*10;say(r,`${p.name} จ่ายค่าเช่า ${rent} ให้ ${r.players[o.p].name}`);stat(r.players[o.p]).rent+=Math.min(rent,Math.max(0,p.money));fx(r,'rent',s,p.name);pay(r,i,rent,o.p)}}
  else if(x.type==='card'){const [t,v,k]=CARDS[rnd(CARDS.length)];say(r,`${p.name} เปิดการ์ด: ${t}`);
   if(p.ch===5&&(v<0||k==='bust')){say(r,'หมอดูปัดเคราะห์ได้');fx(r,'shield',s,p.name);return}
   fx(r,k==='jail'?'jail':v<0?'bad':'card',s,p.name);
@@ -76,10 +76,14 @@ function land(r,depth=0){const i=r.turn,p=cur(r),s=p.pos,x=B[s];r.phase='end';
   else if(k==='fwd'&&!depth){move(r,p,3);land(r,1)}
   else if(v<0)pay(r,i,-v);else p.money+=v}
  if(p.out)next(r)}
-function salary(r,p){const pick=a=>a[rnd(a.length)],cash=[500,1000,1500,2000,3000];let v=pick([...cash,'X2']),x=1;
+function salary(r,p){p.laps=(p.laps||0)+1;const pick=a=>a[rnd(a.length)],cash=[500,1000,1500,2000,3000];let v=pick([...cash,'X2']),x=1;
  if(v==='X2'){x=2;v=pick(cash)}
  p.money+=(p.ch===2?3000:2000)+v*x;say(r,`${p.name} ผ่านจุดเริ่มต้น การ์ดสุ่มเงิน${x>1?' X2':''} +${v*x}`);fx(r,'salary',0,p.name)}
-const move=(r,p,n)=>{if(p.pos+n>=36)salary(r,p);p.pos=(p.pos+n)%36};
+// โจรเดินผ่าน (หรือหยุดช่องเดียวกับ) ใคร ได้จากคนนั้น 300 (มีไม่ถึงก็ได้เท่าที่มี)
+function pickpocket(r,p,n){if(p.ch!==3)return;let sum=0;
+ for(const v of r.players){const d=(v.pos-p.pos+36)%36;if(v===p||v.out||d<1||d>n)continue;const g=Math.min(300,Math.max(0,v.money));if(!g)continue;v.money-=g;p.money+=g;sum+=g;say(r,`${p.name} ล้วงกระเป๋า ${v.name} ได้ ${g}`)}
+ if(sum)fx(r,'pick',null,`${p.name} +${sum}`)}
+const move=(r,p,n)=>{pickpocket(r,p,n);if(p.pos+n>=36)salary(r,p);p.pos=(p.pos+n)%36};
 // เพชร: ติดจำนองไม่นับ, อัปเกรดได้เพิ่มระดับละ 1
 const gems=(r,i)=>owned(r,i).reduce((t,s)=>t+(r.own[s].m?0:B[s].gem+(r.own[s].lv||0)),0);
 function ask(r,kind,s){const used=r.used||=new Set(),lv=r.diff||2,same=a=>a.filter(q=>+q[4]===lv),fresh=a=>a.filter(q=>!used.has(q[0]));
@@ -130,6 +134,8 @@ function act(r,i,m){const p=r.players[i];if(!p)return;
  if(i!==r.turn)return;
  if(m.t==='steal'&&p.ch===3&&['roll','offer','upgrade','choose','end'].includes(r.phase)){const v=r.players[m.i],done=p.stolen||=[];
   if(v&&m.i!==i&&!v.out&&done.length<2&&!done.includes(m.i)){const g=Math.floor(Math.max(0,v.money)*0.2);v.money-=g;p.money+=g;done.push(m.i);say(r,`${p.name} ขโมยเงิน ${v.name} ${g}`);fx(r,'steal',null,p.name)}return}
+ if(m.t==='boost'&&p.ch===6&&['end','offer','choose','upgrade'].includes(r.phase)){
+  if(!p.jail&&p.laps>=1&&p.boost!==p.laps){p.boost=p.laps;r.phase='roll';say(r,`${p.name} เหยียบคันเร่ง ทอยเพิ่ม!`);fx(r,'boost',null,p.name)}return}
  if(m.t==='roll'&&r.phase==='roll'){
   if(p.jail===2){const fine=500;p.jail=0;say(r,`${p.name} ออกจากคุก จ่าย ${fine}`);pay(r,i,fine);if(p.out)return next(r)}
   else if(p.jail===1){p.jail=2;say(r,`${p.name} หยุดพัก 1 ตา`);r.phase='end'}

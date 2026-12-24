@@ -1,19 +1,22 @@
 import {DiscordSDK} from '@discord/embedded-app-sdk';
 import {createVoice} from './voice.js';
-import {boom,clearBoom} from './fx.js';
+import {boom,clearBoom,trail} from './fx.js';
+import {av,PARTS,count} from './avatar.js';
 const voice=createVoice(()=>ws);
 import '@fontsource/mitr/400.css';import '@fontsource/mitr/600.css';
 const $=document.getElementById('app'),esc=s=>String(s).replace(/[&<>"]/g,c=>`&#${c.charCodeAt(0)};`);
-let key,S,ws,ac,look=[0,0,0,0],prev={pos:[]};
+let key,S,ws,ac,look=[0,0,0,0,0,0,0,0,0],prev={pos:[]};
 try{key=localStorage.key_;look=JSON.parse(localStorage.look)||look}catch{}
 key||=Math.random().toString(36).slice(2)+Date.now();try{localStorage.key_=key}catch{}
 // เสียงสังเคราะห์
 function tone(f,d=.1,at=0,type='triangle',v=.12){if(!ac)return;const t=ac.currentTime+at,o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d)}
+// เสียงระเบิด/ลมสังเคราะห์จากนอยส์
+function noise(d=.6,from=2000,to=60,v=.25,at=0){if(!ac)return;const t=ac.currentTime+at,n=ac.sampleRate*d|0,buf=ac.createBuffer(1,n,ac.sampleRate),a=buf.getChannelData(0);for(let i=0;i<n;i++)a[i]=Math.random()*2-1;const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=buf;f.frequency.setValueAtTime(from,t);f.frequency.exponentialRampToValueAtTime(to,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);s.connect(f).connect(g).connect(ac.destination);s.start(t)}
 const sfx={tap:()=>{tone(420,.06);tone(190,.08,.01,'square',.05)},dice:()=>{for(let i=0;i<9;i++)tone(150+Math.random()*500,.04,i*.07,'square',.08)},coin:()=>{tone(988,.08);tone(1319,.25,.08)},intro:()=>[392,494,587,784,659,784,988].forEach((f,i)=>tone(f,.28,i*.2))};
-const P2={thief:'M7 8q0-5 5-5t5 5zM3 11q5-2 9 1 4-3 9-1 0 8-5 7l-4-3-4 3q-5 1-5-7zM6 14h3M15 14h3',bag:'M5 9h14l-1 11H6zM9 9V7a3 3 0 016 0v2',coin:'M12 3a9 9 0 100 18 9 9 0 000-18zM12 7v10M9 9h5M9 15h5',compass:'M12 3a9 9 0 100 18 9 9 0 000-18zM16 8l-2 6-6 2 2-6z',scale:'M12 4v16M6 20h12M4 7h16M6 7l-3 7h6zM18 7l-3 7h6z',book:'M4 5h7l1 2 1-2h7v14h-7l-1 1-1-1H4zM12 7v13',orb:'M12 3a7 7 0 100 14 7 7 0 000-14zM7 21h10l-2-4H9z',deal:'M3 8l5-2 4 3 4-3 5 2v7l-4 3-5-4-5 2-4-2z',gem:'M7 4h10l4 5-9 11L3 9zM3 9h18M7 4l2 5 3 11 3-11 2-5M9 9l3-5 3 5',l11:'M1 20v-7h3v-2h2v2h4v-3h2v3h4v-2h2v2h5v7z',l12:'M2 20l8-13 2 2 2-2 8 13zM8 10l2 2 2-2 2 2 2-2',l13:'M12 2l1 3h2l-2 3 3 9h-2v3h-4v-3H8l3-9-2-3h2zM15 5l3-3',dice:'M4 4h16v16H4zM8 8h.1M16 16h.1M12 12h.1',house:'M3 11l9-7 9 7M6 10v10h12V10'};
+const P2={race:'M5 22V3M5 4h15l-3 5 3 5H5M10 4v10M15 4v10M5 9h12',thief:'M7 8q0-5 5-5t5 5zM3 11q5-2 9 1 4-3 9-1 0 8-5 7l-4-3-4 3q-5 1-5-7zM6 14h3M15 14h3',bag:'M5 9h14l-1 11H6zM9 9V7a3 3 0 016 0v2',coin:'M12 3a9 9 0 100 18 9 9 0 000-18zM12 7v10M9 9h5M9 15h5',compass:'M12 3a9 9 0 100 18 9 9 0 000-18zM16 8l-2 6-6 2 2-6z',scale:'M12 4v16M6 20h12M4 7h16M6 7l-3 7h6zM18 7l-3 7h6z',book:'M4 5h7l1 2 1-2h7v14h-7l-1 1-1-1H4zM12 7v13',orb:'M12 3a7 7 0 100 14 7 7 0 000-14zM7 21h10l-2-4H9z',deal:'M3 8l5-2 4 3 4-3 5 2v7l-4 3-5-4-5 2-4-2z',gem:'M7 4h10l4 5-9 11L3 9zM3 9h18M7 4l2 5 3 11 3-11 2-5M9 9l3-5 3 5',l11:'M1 20v-7h3v-2h2v2h4v-3h2v3h4v-2h2v2h5v7z',l12:'M2 20l8-13 2 2 2-2 8 13zM8 10l2 2 2-2 2 2 2-2',l13:'M12 2l1 3h2l-2 3 3 9h-2v3h-4v-3H8l3-9-2-3h2zM15 5l3-3',dice:'M4 4h16v16H4zM8 8h.1M16 16h.1M12 12h.1',house:'M3 11l9-7 9 7M6 10v10h12V10'};
 Object.assign(P2,{l0:'M4 21v-7h3q0-7 5-9 5 2 5 9h3v7zM11 2h2v3h-2z',l1:'M3 21v-6l2-4 2 4v-3l2-5 1-4h4l1 4 2 5v3l2-4 2 4v6z',l2:'M2 21l7-12 4 6 3-4 6 10z',l3:'M3 21v-4h2v-3h3q0-6 4-8 4 2 4 8h3v3h2v4z',l4:'M5 21v-4h3l1-6h2l1-9 1 9h2l1 6h3v4z',l5:'M5 21V8l2-5 2 5v4h6V8l2-5 2 5v13h-5v-6H10v6z',l6:'M4 21q5-3 6-9l2-10 2 10q1 6 6 9z',l7:'M11 22l1-11q-4-2-8 1 2-6 8-4-2-4-6-5 6-1 7 4 3-5 8-2-5 0-6 4 6 0 7 5-4-3-8-2l1 10z',l8:'M3 21V11h4v10h1V4h5v17h1V8h7v13z',l9:'M12 3l10 10H2zM4 16h16l-3 5H7z',l10:'M2 21v-3h3l1-4-2 1 8-13 8 13-2-1 1 4h3v3z'});
 const BAND=['#e8b923','#2f6fbf','#c2303a','#a32626','#2f8f5a','#2f4bab','#d98b2b','#7b47b5','#d5566b','#c4421a','#168a99','#b3121f','#d9668a','#27418c'];
-const KC={thief:'#3f4f6b',bag:'#c2303a',coin:'#d99a16',compass:'#2f6fbf',scale:'#7b47b5',book:'#2f8f5a',orb:'#a0369a',deal:'#c4621a',gem:'#1595c4',dice:'#8e1414',house:'#2f8f5a'};
+const KC={race:'#d93a2b',thief:'#3f4f6b',bag:'#c2303a',coin:'#d99a16',compass:'#2f6fbf',scale:'#7b47b5',book:'#2f8f5a',orb:'#a0369a',deal:'#c4621a',gem:'#1595c4',dice:'#8e1414',house:'#2f8f5a'};
 const ic=(k,c=KC[k]||BAND[k.slice(1)])=>`<span class="ib ${k}" style="--c:${c}"><svg class="ic" viewBox="0 0 24 24"><path d="${P2[k]}"/></svg></span>`;
 const CN=['บรูไน|มัสยิดโดมทอง','กัมพูชา|นครวัด','ติมอร์-เลสเต|ภูเขาและทะเลสีคราม','อินโดนีเซีย|มหาเจดีย์บุโรพุทโธ','ลาว|พระธาตุหลวง','มาเลเซีย|ตึกแฝดเปโตรนาส','เมียนมา|เจดีย์ชเวดากอง','ฟิลิปปินส์|หาดทรายและต้นมะพร้าว','สิงคโปร์|เมืองตึกระฟ้าริมอ่าว','เวียดนาม|อ่าวฮาลอง','ไทย|พระปรางค์วัดอรุณ','จีน|กำแพงเมืองจีน','ญี่ปุ่น|ภูเขาฟูจิ','สหรัฐอเมริกา|เทพีเสรีภาพ'];
 const SP={go:['house','#2f8f5a','รับเงินรอบใหม่','coin'],jail:['scale','#555','แวะเยี่ยมคุก','scale'],gojail:['scale','#555','ถูกส่งเข้าคุก','scale'],rest:['compass','#2f6fbf','พักผ่อนสบายใจ','compass'],card:['orb','#a0369a','','gem']};
@@ -32,12 +35,6 @@ function effects(ms=0){const {B,players:P,own,log}=S;if(!prev.own)return;
  if(at===undefined){if(k>=0)at=P[k].pos;else if(lines.length)at=P[prev.turn].pos;else return}
  if(lost){title=log.find(l=>l.includes(' ล้มละลาย'))||title;bad=true}
  title||=log[0]||'';const x=B[at],h=esc(title);popup.t=setTimeout(()=>popup(x,at,h,lines,bad),ms)}
-// ตัวละคร: หมวก เสื้อ เครื่องประดับ ผิว
-const SHIRT=['#a3161c','#1f5fa8','#1d7a46','#d9a832','#6b3fa0','#222'],SKIN=['#f6d2ad','#e0ac7e','#b9804f','#7a4e31'];
-const HAT=['','<path d="M16 17h32v5H16zM22 3h20v15H22z" fill="#111" stroke="#d9a832"/>','<path d="M18 21q14-22 28 0h10v4H18z" fill="#a3161c"/>','<path d="M18 20V7l8 7 6-11 6 11 8-7v13z" fill="#d9a832"/>','<path d="M8 23L32 6l24 17z" fill="#c9a25d"/>'];
-const ACC=['','<path d="M22 27h8v7h-8zM34 27h8v7h-8zM30 30h4" fill="none" stroke="#111" stroke-width="2"/>','<path d="M22 39q10-8 10 0 0-8 10 0-10 7-20 0z" fill="#3a2314"/>','<path d="M26 46l6 4 6-4v10l-6-4-6 4z" fill="#f3e6c4"/>'];
-const HAIR='#2a1710';
-const av=([h,s,a,k,g]=[0,0,0,0,0])=>`<svg class="av" viewBox="0 0 64 74"><ellipse cx="32" cy="70" rx="22" ry="4" opacity=".35"/>${g===1?`<path d="M15 32q0-21 17-21t17 21l3 20q-20 8-40 0z" fill="${HAIR}"/>`:g===2?`<path d="M42 19q18-2 14 20-2 10-9 12 5-12-5-20z" fill="${HAIR}"/>`:''}<path class="lg" d="M22 54h8v17h-11v-4h3z" fill="#241624"/><path class="rg" d="M34 54h8v13h3v4H34z" fill="#241624"/><path d="${g?'M9 64l14-20q9-5 18 0l14 20q-23 6-46 0z':'M12 60q2-18 20-18t20 18z'}" fill="${SHIRT[s]}" stroke="#f3e6c4" stroke-width="2"/><circle cx="32" cy="30" r="14" fill="${SKIN[k]}"/>${g?`<path d="M18 29q0-14 14-14t14 14q-10-1-15-8-4 7-13 8z" fill="${HAIR}"/><path d="M27 30l-4-3M37 30l4-3" stroke="#000"/><circle cx="23" cy="35" r="2.5" fill="#f0607a" opacity=".6"/><circle cx="41" cy="35" r="2.5" fill="#f0607a" opacity=".6"/>`:''}<circle cx="27" cy="30" r="2"/><circle cx="37" cy="30" r="2"/><path d="M27 36q5 4 10 0" fill="none" stroke="${g?'#c0264a':'#000'}" stroke-width="${g?2:1}"/>${ACC[a]}${HAT[h]}${g===2&&!h?'<path d="M40 14l8-4v10zM40 14l-6-5v10z" fill="#e8467c"/>':''}</svg>`;
 const die=(n,roll)=>`<i class="die ${roll?'roll':''}">${[...Array(9)].map((_,i)=>`<b class="${[[4],[0,8],[0,4,8],[0,2,6,8],[0,2,4,6,8],[0,2,3,5,6,8]][n-1].includes(i)?'on':''}"></b>`).join('')}</i>`;
 const btn=(t,l,v='',off)=>`<button data-t="${t}" data-v="${v}" ${off?'disabled':''}>${l}</button>`;
 // พื้นหลังอ่าวอาเซียนยามเย็น
@@ -47,10 +44,10 @@ const rebuy=(p,s)=>Math.round(S.B[s].price*(p.ch===0?.8:1)*.9);
 // เล่นเอฟเฟคเฉพาะเหตุการณ์ใหม่ (ไม่เล่นซ้ำตอนเพิ่งเข้าห้อง)
 let seen;
 function events(ms){const ev=S.ev||[],top=ev.length?ev[ev.length-1].id:0;
- if(seen!==undefined)ev.filter(e=>e.id>seen).slice(-4).forEach((e,i)=>boom(e,S.B[e.s],ms+i*900,tone));seen=top}
+ if(seen!==undefined)ev.filter(e=>e.id>seen).slice(-4).forEach((e,i)=>boom(e,S.B[e.s],ms+i*900,{tone,noise}));seen=top}
 const logo=`<div class="logo"><img src="logo.png" alt="ZEP"><h1>เศรษฐี</h1></div>`;
 function splash(){return new Promise(done=>{$.innerHTML=`<div class="splash">${logo}<div id="ld">${btn('boot',ic('dice')+' แตะเพื่อเปิดกระดาน')}</div></div>`;
- $.querySelector('button').onclick=()=>{ac=new AudioContext();sfx.intro();ld.innerHTML=`<div class="trip"><div class="walker walking">${av([4,0,0,1,1])}</div><div class="road">${BAND.map((col,i)=>`<i style="--b:${col};animation-delay:${i*.27}s"><svg viewBox="0 0 24 24"><path d="${P2['l'+i]}"/></svg></i>`).join('')}</div></div><p>กำลังออกเดินทางทั่วอาเซียน แจกโฉนดและธนบัตร</p>`;setTimeout(done,3200)}})}
+ $.querySelector('button').onclick=()=>{ac=new AudioContext();sfx.intro();ld.innerHTML=`<div class="trip"><div class="walker walking">${av([4,0,0,1,1,4])}</div><div class="road">${BAND.map((col,i)=>`<i style="--b:${col};animation-delay:${i*.27}s"><svg viewBox="0 0 24 24"><path d="${P2['l'+i]}"/></svg></i>`).join('')}</div></div><p>กำลังออกเดินทางทั่วอาเซียน แจกโฉนดและธนบัตร</p>`;setTimeout(done,3200)}})}
 async function main(){const inD=new URLSearchParams(location.search).has('frame_id');
  const ready=inD?fetch('config').then(r=>r.json()).then(c=>new DiscordSDK(c.id).ready()):0;
  await splash();await ready;
@@ -72,7 +69,7 @@ const css=p=>`translate(${p.x}px,${p.y}px)`;
 function arrange(){T.forEach((t,k)=>{if(!t||t.busy)return;const p=spot(k,t.at);if(p){t.el.style.width=p.w+'px';t.el.style.transform=css(p)}})}
 async function hop(k,i,fly,t){if(T[k]!==t)return;const a=t.el.style.transform;t.at=i;const p=spot(k,i);if(!p)return;const b=css(p),m=new DOMMatrix(a),d=fly?800:260;
  t.el.style.transform=b;t.el.animate([{transform:a},{transform:css({x:(m.e+p.x)/2,y:Math.min(m.f,p.y)-p.w*(fly?2.5:.6)})},{transform:b}],{duration:d,easing:'ease-in-out'});
- t.el.firstChild.animate([{scale:'1.1 .85'},{scale:'.92 1.12'},{scale:'1 1'}],{duration:d});await wait(d);tone(fly?700:240,.05,0,'triangle',.07)}
+ t.el.firstChild.animate([{scale:'1.1 .85'},{scale:'.92 1.12'},{scale:'1 1'}],{duration:d});trail(T,t,d,k);await wait(d);tone(fly?700:240,.05,0,'triangle',.07)}
 function walk(){const {players:P,turn,dice,seq}=S;let total=0;
  P.forEach((p,k)=>{let t=T[k];if(p.out){t?.el.remove();delete T[k];return}
   if(!t){const el=document.createElement('div');el.className='tok';el.innerHTML=`<div>${av(p.look)}</div><span>${esc(p.name)}</span>`;el.style.setProperty('--p',`hsl(${k*51},80%,55%)`);document.body.append(el);t=T[k]={el,at:p.pos,to:p.pos,q:Promise.resolve(),busy:0}}
@@ -106,10 +103,13 @@ setInterval(()=>{const e=document.getElementById('left');if(e)e.textContent=left
 function draw(){const {B,CH,players:P,you,phase,own,turn}=S,me=P[you],mine=turn===you;if(!me)return;
  if(S.seq&&S.seq!==prev.seq&&prev.seq!==undefined)sfx.dice();else if(prev.money!==undefined&&me.money!==prev.money)sfx.coin();
  const skills=`<div class="skills">${CH.map((c,k)=>`<div class="${me.ch===k?'mine':''}"><b>${c[0]}</b>${ic(c[1])}<small>${c[2]}</small></div>`).join('')}</div>`;
- if(phase==='lobby'){seen=0;clearBoom();clearTok();clearTimeout(draw.m);clearTimeout(popup.t);document.querySelector('.fx')?.remove();scene('');const names=[['ไม่สวม','หมวกสูง','หมวกแก๊ป','มงกุฎ','งอบ'],SHIRT,['ไม่ใส่','แว่น','หนวด','โบว์'],SKIN,['ชาย','หญิงผมยาว','หญิงหางม้า']];
-  if(!$.querySelector('.lobby:not(.over)'))$.innerHTML=`<div class="lobby">${skills}${logo}<section><h2>แต่งตัวละคร</h2><div class="big"></div>${['หมวก','เสื้อ','ของแต่ง','สีผิว','ตัวละคร'].map((t,k)=>`<p>${t} ${names[k].map((n,i)=>`<button class="sw" data-t="look" data-k="${k}" data-v="${i}" ${k%2?`style="background:${n}" aria-label="${t} ${i+1}"`:''}>${k%2?'':n}</button>`).join('')}</p>`).join('')}</section><section><h2 id="cnt"></h2><div class="seats"></div><div id="go"></div></section></div>`;
+ if(phase==='lobby'){seen=0;clearBoom();clearTok();clearTimeout(draw.m);clearTimeout(popup.t);document.querySelector('.fx')?.remove();scene('');
+  if(!$.querySelector('.lobby:not(.over)'))$.innerHTML=`<div class="lobby">${skills}${logo}<section class="dress"><h2>แต่งตัวละคร</h2><div class="big"></div><button data-t="rand">สุ่มชุด</button><div class="tabs"></div><div class="opts"></div></section><section><h2 id="cnt"></h2><div class="seats"></div><div id="go"></div></section></div>`;
   const set=(q,h)=>{const e=$.querySelector(q);if(e._h!==h)e.innerHTML=e._h=h};
-  set('.big',av(me.look));$.querySelectorAll('.sw[data-k]').forEach(b=>b.classList.toggle('on',(me.look[b.dataset.k]||0)==b.dataset.v));
+  const part=PARTS[draw.tab||0],mine_=me.look[part.k]||0;
+  set('.big',av(me.look));
+  set('.tabs',PARTS.map((q,j)=>`<button class="sw ${q===part?'on':''}" data-t="tab" data-v="${j}">${q.t}</button>`).join(''));
+  set('.opts',[...Array(count(part))].map((_,i)=>{const l=[...me.look];l[part.k]=i;if(part.k===5||part.k===6)l[0]=0;return `<button class="opt ${i===mine_?'on':''}" data-t="look" data-k="${part.k}" data-v="${i}" aria-label="${part.t} ${i+1}" ${part.colors?`style="background:${part.colors[i]}"`:''}>${part.colors?'':part.names?part.names[i]:av(l)}</button>`}).join(''));
   set('#cnt',`ที่โต๊ะ ${P.length}/7`);set('.seats',P.map(p=>`<figure>${av(p.look)}<figcaption>${esc(p.name)}</figcaption></figure>`).join(''));
   const opt=(t,list,cur)=>you===0?list.map(([v,l])=>`<button class="sw ${v===cur?'on':''}" data-t="${t}" data-v="${v}">${l}</button>`).join(''):list.find(x=>x[0]===cur)[1];
   set('#go',`<p>ลูกเต๋า ${opt('ndice',[[1,'1 ลูก'],[2,'2 ลูก']],S.ndice)}</p><p>ความยาก ${opt('diff',[[1,'ง่าย'],[2,'ปานกลาง'],[3,'ยาก']],S.diff)}</p><p>เวลาเล่น ${you===0?[30,45,60,90,120].map(v=>`<button class="sw ${v===S.minutes?'on':''}" data-t="mins" data-v="${v}">${v}</button>`).join(''):S.minutes} นาที</p>`+(you===0?btn('start','สุ่มตัวละครและเริ่มเกม','',P.length<2):'<p>รอหัวโต๊ะเริ่มเกม</p>'));fit();prev={pos:[]};return}
@@ -133,6 +133,8 @@ function draw(){const {B,CH,players:P,you,phase,own,turn}=S,me=P[you],mine=turn=
  else a=btn('end','จบตา');
  if(mine&&me.ch===3&&!me.out&&!S.trade&&['roll','offer','upgrade','choose','end'].includes(phase)){const done=me.stolen||[],t=P.map((q,k)=>k).filter(k=>k!==you&&!P[k].out&&!done.includes(k));
   if(done.length<2&&t.length)a+=`<div><small>ขโมย 20% (เหลือ ${2-done.length} ครั้ง)</small><br>${t.map(k=>btn('steal',ic('thief')+' '+esc(P[k].name),k)).join('')}</div>`}
+ if(mine&&me.ch===6&&!me.out&&!S.trade&&['roll','offer','upgrade','choose','end'].includes(phase)){const can=me.laps>=1&&me.boost!==me.laps&&!me.jail&&phase!=='roll';
+  a+=`<div>${btn('boost',ic('race')+' ทอยเพิ่ม','',!can)}<br><small>${!me.laps?'ใช้ได้หลังวนครบ 1 รอบ':me.boost===me.laps?'ใช้สกิลรอบนี้แล้ว':me.jail?'ติดคุกอยู่':phase==='roll'?'กดได้หลังเดินแล้ว':'พร้อมใช้!'}</small></div>`}
  const deeds=Object.entries(own).filter(([,o])=>o.p===you).map(([s,o])=>{const x=B[s];return `<div class="deed ${o.m?'out':''}" style="--b:${BAND[x.c]}"><b>${x.n} ${'★'.repeat(o.lv||0)}</b>${city(+s,x.c)}<small>ราคา ${x.price} ${ic('gem')}${gemOf(x,o)}<br>${o.m?'ติดจำนอง · ':''}ค่าเช่า ${Math.round(x.price*.03*(1+(o.lv||0)))*10}</small>${mine&&['roll','end'].includes(phase)?btn(o.m?'redeem':'mort',o.m?'ไถ่ถอน '+x.price*.6:'จำนอง +'+x.price/2,s):''}</div>`}).join('');
  const sc=$.querySelector('.hist div')?.scrollTop||0,dsc=$.querySelector('.deeds')?.scrollTop||0;
  const hist=`<section class="hist"><h3>ประวัติเหตุการณ์</h3><div>${S.log.map((l,j)=>{const k=P.findIndex(p=>l.startsWith(p.name+' '));return `<p style="border-color:${k<0?'#d9a832':`hsl(${k*51},75%,45%)`}"><b>${S.n-j}</b><span>${esc(l)}</span></p>`}).join('')}</div></section>`;
@@ -146,6 +148,8 @@ $.onclick=e=>{const b=e.target.closest('[data-t]');if(!b||ws?.readyState!==1||b.
  if(t==='pick'){const p=S.players[S.you];if(S.turn===S.you&&!S.trade&&['roll','end'].includes(S.phase)){draw.d={s:v,price:S.B[v].price,open:1};draw()}return}
  if(t==='step'){draw.d.price=Math.max(500,draw.d.price+v);return draw()}
  if(t==='close'){draw.d=null;return draw()}
+ if(t==='tab'){draw.tab=v;return draw()}
+ if(t==='rand'){look=[0,0,0,0,0,0,0,0,0];for(const p of PARTS)look[p.k]=Math.random()*count(p)|0;try{localStorage.look=JSON.stringify(look)}catch{};S.players[S.you].look=look;draw();return ws.send(JSON.stringify({t:'look',look}))}
  if(t==='roll'||t==='end')draw.d=null;
  const price=draw.d?.price;if(t==='offerDeal')draw.d=null;
  if(t==='look'){look=[...S.players[S.you].look];look[+b.dataset.k]=v;try{localStorage.look=JSON.stringify(look)}catch{};S.players[S.you].look=look;draw()}
