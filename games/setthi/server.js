@@ -33,37 +33,44 @@ const lands=C.flatMap((c,k)=>[0,1].map(j=>({n:c[j+1],c:k,price:1000+k*240+j*100,
 const B=[];let li=0;
 for(let i=0;i<36;i++){const x={0:['go','จุดเริ่มต้น'],9:['jail','คุก'],18:['rest','จุดพัก'],27:['gojail','ไปเข้าคุก'],4:['card','ดวงนำโชค'],13:['card','เสี่ยงดวง'],22:['card','ดวงนำโชค'],31:['card','เสี่ยงดวง']}[i];
  B.push(x?{type:x[0],n:x[1]}:{type:'land',...lands[li++]});}
-const CARDS=[['ถูกรางวัล รับ 2,000',2000],['ขายของดี รับ 1,000',1000],['ได้โบนัส รับ 500',500],['ค่าซ่อมบ้าน จ่าย 1,000',-1000],['ค่ารักษาพยาบาล จ่าย 500',-500],['ภาษีที่ดิน จ่าย 1,500',-1500],['กลับจุดเริ่มต้น',0,'go'],['ไปเข้าคุก',0,'jail'],['เดินหน้า 3 ช่อง',0,'fwd'],['ทำบุญ จ่าย 300',-300],['เงินปันผล รับ 800',800],['ล้มละลาย',0,'bust']];
+const CARDS=[['ถูกรางวัล รับ 2,000',2000],['ขายของดี รับ 1,000',1000],['ได้โบนัส รับ 500',500],['ค่าซ่อมบ้าน จ่าย 1,000',-1000],['ค่ารักษาพยาบาล จ่าย 500',-500],['ภาษีที่ดิน จ่าย 1,500',-1500],['กลับจุดเริ่มต้น',0,'go'],['ไปเข้าคุก',0,'jail'],['เดินหน้า 3 ช่อง',0,'fwd'],['ทำบุญ จ่าย 300',-300],['เงินปันผล รับ 800',800],['ล้มละลาย ที่ดินแพงสุด 2 แปลงหายไป',0,'bust']];
 const rnd=n=>Math.random()*n|0, shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
 const newRoom=()=>({players:[],socks:new Map(),phase:'lobby',turn:0,own:{},log:[],dice:[]});
 const R=newRoom();let emptyAt=0;
-function reset(r,keep){Object.assign(r,{phase:'lobby',turn:0,own:{},log:[],n:0,dice:[],quiz:null,auc:null,trade:null,players:keep.map(({key,name,look})=>({key,name,look,money:15000,pos:0,jail:0,ch:null}))})}
+function reset(r,keep){Object.assign(r,{ev:[],phase:'lobby',turn:0,own:{},log:[],n:0,dice:[],quiz:null,auc:null,trade:null,players:keep.map(({key,name,look})=>({key,name,look,money:15000,pos:0,jail:0,ch:null}))})}
 const look=a=>[5,6,4,4,3].map((n,i)=>{const v=a?.[i]|0;return v>=0&&v<n?v:0});
 const say=(r,m)=>{r.log.unshift(m);r.n=(r.n||0)+1;r.log.length=Math.min(r.log.length,100)};
+// เหตุการณ์สำหรับเอฟเฟคฝั่งหน้าจอ
+let eid=0;
+const fx=(r,k,s,who)=>{(r.ev||=[]).push({id:++eid,k,s,who});if(r.ev.length>12)r.ev.shift()};
 const stat=p=>p.st||={ok:0,no:0,rent:0};
 const cur=r=>r.players[r.turn];
 const owned=(r,i)=>Object.keys(r.own).filter(s=>r.own[s].p===i).map(Number);
-function finish(r,w,why){r.phase='over';r.quiz=r.auc=r.trade=null;say(r,`${w.name} ชนะ (${why})`);r.why=why;
+function finish(r,w,why){r.phase='over';r.quiz=r.auc=r.trade=null;say(r,`${w.name} ชนะ (${why})`);r.why=why;fx(r,'win',null,w.name);
  const row=(p,i)=>({name:p.name,look:p.look,ch:p.ch,money:p.money,out:!!p.out,outAt:p.outAt||0,gems:gems(r,i),deeds:owned(r,i).length,ups:owned(r,i).reduce((t,s)=>t+(r.own[s].lv||0),0),value:owned(r,i).reduce((t,s)=>t+B[s].price,0),...stat(p),win:p===w});
  r.rank=r.players.map(row).sort((a,b)=>b.win-a.win||a.out-b.out||b.outAt-a.outAt||b.gems-a.gems||b.money-a.money)}
-function bust(r,i){const p=r.players[i];if(p.out)return;p.out=true;p.outAt=(r.n||0)+1;owned(r,i).forEach(s=>delete r.own[s]);say(r,`${p.name} แพ้แล้ว`);
+function bust(r,i){const p=r.players[i];if(p.out)return;p.out=true;p.outAt=(r.n||0)+1;owned(r,i).forEach(s=>delete r.own[s]);say(r,`${p.name} แพ้แล้ว`);fx(r,'out',null,p.name);
  const a=r.players.filter(p=>!p.out);if(a.length===1)finish(r,a[0],'เหลือคนเดียว')}
 function pay(r,i,amt,to){const p=r.players[i];p.money-=amt;
- for(const s of owned(r,i)){if(p.money>=0)break;if(!r.own[s].m){r.own[s].m=true;p.money+=B[s].price/2;say(r,`${p.name} จำนอง ${B[s].n} ใช้หนี้`)}}
+ for(const s of owned(r,i)){if(p.money>=0)break;if(!r.own[s].m){r.own[s].m=true;p.money+=B[s].price/2;say(r,`${p.name} จำนอง ${B[s].n} ใช้หนี้`);fx(r,'mort',s,p.name)}}
  if(to!=null)r.players[to].money+=amt+Math.min(p.money,0);
  if(p.money<0)bust(r,i)}
+// การ์ดล้มละลาย: ที่ดินราคาสูงสุด 2 แปลงหายไป (กลับเป็นของธนาคาร)
+function seize(r,i){const p=r.players[i],lost=owned(r,i).sort((a,b)=>B[b].price-B[a].price).slice(0,2);
+ lost.forEach(s=>delete r.own[s]);say(r,lost.length?`${p.name} ล้มละลาย เสีย ${lost.map(s=>B[s].n).join(' และ ')}`:`${p.name} ล้มละลาย แต่ไม่มีที่ดินให้เสีย`);fx(r,'bust',lost[0],p.name)}
 function next(r){if(r.phase==='over')return;
  if(Date.now()>r.deadline){const a=r.players.map((p,i)=>[p,gems(r,i),p.money]).filter(x=>!x[0].out).sort((a,b)=>b[1]-a[1]||b[2]-a[2]);return finish(r,a[0][0],'หมดเวลา เพชรมากสุด')}
  do r.turn=(r.turn+1)%r.players.length;while(cur(r).out);r.phase='roll';r.quiz=r.auc=r.trade=null}
 function land(r,depth=0){const i=r.turn,p=cur(r),s=p.pos,x=B[s];r.phase='end';
- if(x.type==='gojail'){p.pos=9;p.jail=1;say(r,`${p.name} เข้าคุก`)}
+ if(x.type==='gojail'){p.pos=9;p.jail=1;say(r,`${p.name} เข้าคุก`);fx(r,'jail',s,p.name)}
  else if(x.type==='land'){const o=r.own[s];
-  if(!o)r.phase='offer';
+  if(!o||(o.m&&o.p!==i))r.phase='offer';
   else if(o.p===i&&!o.m&&(o.lv||0)<2)r.phase='upgrade';
-  else if(o.p!==i&&!o.m){let rent=x.price*0.3*(1+(o.lv||0));if(r.players[o.p].ch===1)rent*=1.25;if(p.ch===6)rent*=0.75;rent=Math.round(rent/10)*10;say(r,`${p.name} จ่ายค่าเช่า ${rent} ให้ ${r.players[o.p].name}`);stat(r.players[o.p]).rent+=Math.min(rent,Math.max(0,p.money));pay(r,i,rent,o.p)}}
+  else if(o.p!==i&&!o.m){let rent=x.price*0.3*(1+(o.lv||0));if(r.players[o.p].ch===1)rent*=1.25;if(p.ch===6)rent*=0.75;rent=Math.round(rent/10)*10;say(r,`${p.name} จ่ายค่าเช่า ${rent} ให้ ${r.players[o.p].name}`);stat(r.players[o.p]).rent+=Math.min(rent,Math.max(0,p.money));fx(r,'rent',s,p.name);pay(r,i,rent,o.p)}}
  else if(x.type==='card'){const [t,v,k]=CARDS[rnd(CARDS.length)];say(r,`${p.name} เปิดการ์ด: ${t}`);
-  if(p.ch===5&&(v<0||k==='bust'))say(r,'หมอดูปัดเคราะห์ได้');
-  else if(k==='bust')bust(r,i);
+  if(p.ch===5&&(v<0||k==='bust')){say(r,'หมอดูปัดเคราะห์ได้');fx(r,'shield',s,p.name);return}
+  fx(r,k==='jail'?'jail':v<0?'bad':'card',s,p.name);
+  if(k==='bust')seize(r,i);
   else if(k==='jail'){p.pos=9;p.jail=1}
   else if(k==='go'){p.pos=0;salary(r,p)}
   else if(k==='fwd'&&!depth){move(r,p,3);land(r,1)}
@@ -71,22 +78,25 @@ function land(r,depth=0){const i=r.turn,p=cur(r),s=p.pos,x=B[s];r.phase='end';
  if(p.out)next(r)}
 function salary(r,p){const pick=a=>a[rnd(a.length)],cash=[500,1000,1500,2000,3000];let v=pick([...cash,'X2']),x=1;
  if(v==='X2'){x=2;v=pick(cash)}
- p.money+=(p.ch===2?3000:2000)+v*x;say(r,`${p.name} ผ่านจุดเริ่มต้น การ์ดสุ่มเงิน${x>1?' X2':''} +${v*x}`)}
+ p.money+=(p.ch===2?3000:2000)+v*x;say(r,`${p.name} ผ่านจุดเริ่มต้น การ์ดสุ่มเงิน${x>1?' X2':''} +${v*x}`);fx(r,'salary',0,p.name)}
 const move=(r,p,n)=>{if(p.pos+n>=36)salary(r,p);p.pos=(p.pos+n)%36};
-const gems=(r,i)=>owned(r,i).reduce((t,s)=>t+B[s].gem,0);
+// เพชร: ติดจำนองไม่นับ, อัปเกรดได้เพิ่มระดับละ 1
+const gems=(r,i)=>owned(r,i).reduce((t,s)=>t+(r.own[s].m?0:B[s].gem+(r.own[s].lv||0)),0);
 function ask(r,kind,s){const used=r.used||=new Set(),lv=r.diff||2,same=a=>a.filter(q=>+q[4]===lv),fresh=a=>a.filter(q=>!used.has(q[0]));
  // ใช้คำถามของประเทศนั้นในระดับที่ตั้งไว้ก่อน ถ้าหมดจึงยืมข้อระดับเดียวกันจากประเทศอื่น
  let left=fresh(same(QS[B[s].c]));if(!left.length)left=fresh(same(QS.flat()));if(!left.length){same(QS.flat()).forEach(q=>used.delete(q[0]));left=same(QS.flat()).filter(q=>q[0]!==r.lastQ)}
   const q=left[rnd(left.length)];used.add(r.lastQ=q[0]);let o=q.slice(1,4).map((t,k)=>({t,ok:k===0}));if(cur(r).ch===4)o.splice(1+rnd(2),1);r.quiz={kind,s,q:q[0],lv:+q[4],o:shuffle(o),back:r.phase,end:Date.now()+30e3};r.phase='quiz';
  const z=r.quiz;setTimeout(()=>{if(r.quiz===z){answer(r,false,true);send(r)}},30e3)}
 // ตอบคำถาม (หมดเวลา = ตอบผิด) แล้วผู้เล่นยังต้องกดจบตาเอง
-function answer(r,ok,late){const z=r.quiz,p=cur(r);r.quiz=null;r.phase=z.kind==='mort'?z.back:'end';stat(p)[ok?'ok':'no']++;say(r,late?`${p.name} หมดเวลา นับว่าตอบผิด`:`${p.name} ตอบ${ok?'ถูก':'ผิด'}`);
+function answer(r,ok,late){const z=r.quiz,p=cur(r);r.quiz=null;r.phase=z.kind==='mort'?z.back:'end';stat(p)[ok?'ok':'no']++;say(r,late?`${p.name} หมดเวลา นับว่าตอบผิด`:`${p.name} ตอบ${ok?'ถูก':'ผิด'}`);fx(r,ok?'right':'wrong',z.s,p.name);
  if(!ok){if(z.kind==='up'){say(r,`${p.name} อัปเกรดไม่สำเร็จ เสีย 2000`);pay(r,r.turn,2000);if(p.out)next(r)}return}
- if(z.kind==='up'){const o=r.own[z.s];p.money-=B[z.s].price*0.3;o.lv=(o.lv||0)+1;say(r,`${p.name} อัปเกรด ${B[z.s].n} เป็นระดับ ${o.lv}`)}
- else if(z.kind==='mort'){r.own[z.s].m=true;p.money+=B[z.s].price/2}else r.phase='choose'}
+ if(z.kind==='up'){const o=r.own[z.s];p.money-=B[z.s].price*0.3;o.lv=(o.lv||0)+1;say(r,`${p.name} อัปเกรด ${B[z.s].n} เป็นระดับ ${o.lv}`);fx(r,'upgrade',z.s,p.name)}
+ else if(z.kind==='mort'){r.own[z.s].m=true;p.money+=B[z.s].price/2;fx(r,'mort',z.s,p.name)}else r.phase='choose'}
 const price=(p,s)=>p.ch===0?B[s].price*0.8:B[s].price;
+// ซื้อต่อที่ดินติดจำนอง ลด 10% (พ่อค้าลดต่ออีก 20%)
+const rebuy=(p,s)=>Math.round(price(p,s)*0.9);
 function closeAuction(r){const a=r.auc,left=r.players.map((p,i)=>i).filter(i=>!r.players[i].out&&!a.folded.includes(i));
- if(a.by!=null&&left.every(i=>i===a.by)){r.players[a.by].money-=a.bid;r.own[a.s]={p:a.by};say(r,`${r.players[a.by].name} ประมูล ${B[a.s].n} ได้ ${a.bid}`)}
+ if(a.by!=null&&left.every(i=>i===a.by)){r.players[a.by].money-=a.bid;r.own[a.s]={p:a.by};say(r,`${r.players[a.by].name} ประมูล ${B[a.s].n} ได้ ${a.bid}`);fx(r,'buy',a.s,r.players[a.by].name)}
  else if(left.length)return;
  r.auc=null;r.phase='end'}
 function act(r,i,m){const p=r.players[i];if(!p)return;
@@ -109,7 +119,7 @@ function act(r,i,m){const p=r.players[i];if(!p)return;
   if(m.t==='reject'){say(r,`${p.name} ยกเลิกการต่อรอง ${B[t.s].n}`);r.trade=null}
   else if(i!==t.wait)return;
   else if(m.t==='counter'&&price_ok(m.price)){t.price=m.price;t.wait=i===seller?t.buyer:seller;say(r,`${p.name} ต่อรอง ${B[t.s].n} เป็น ${t.price}`)}
-  else if(m.t==='accept'&&b.money>=t.price){b.money-=t.price;r.players[seller].money+=t.price;r.own[t.s].p=t.buyer;say(r,`${b.name} ซื้อ ${B[t.s].n} จาก ${r.players[seller].name} ราคา ${t.price}`);r.trade=null}
+  else if(m.t==='accept'&&b.money>=t.price){b.money-=t.price;r.players[seller].money+=t.price;r.own[t.s].p=t.buyer;say(r,`${b.name} ซื้อ ${B[t.s].n} จาก ${r.players[seller].name} ราคา ${t.price}`);fx(r,'buy',t.s,b.name);r.trade=null}
   return}
  if(m.t==='offerDeal'&&i===r.turn&&['roll','end'].includes(r.phase)){const o=r.own[m.s];
   if(o&&o.p!==i&&price_ok(m.price)&&p.money>=m.price){r.trade={s:m.s,buyer:i,wait:o.p,price:m.price};say(r,`${p.name} ขอซื้อ ${B[m.s].n} จาก ${r.players[o.p].name} ราคา ${m.price}`)}return}
@@ -119,7 +129,7 @@ function act(r,i,m){const p=r.players[i];if(!p)return;
   return closeAuction(r)}
  if(i!==r.turn)return;
  if(m.t==='steal'&&p.ch===3&&['roll','offer','upgrade','choose','end'].includes(r.phase)){const v=r.players[m.i],done=p.stolen||=[];
-  if(v&&m.i!==i&&!v.out&&done.length<2&&!done.includes(m.i)){const g=Math.floor(Math.max(0,v.money)*0.2);v.money-=g;p.money+=g;done.push(m.i);say(r,`${p.name} ขโมยเงิน ${v.name} ${g}`)}return}
+  if(v&&m.i!==i&&!v.out&&done.length<2&&!done.includes(m.i)){const g=Math.floor(Math.max(0,v.money)*0.2);v.money-=g;p.money+=g;done.push(m.i);say(r,`${p.name} ขโมยเงิน ${v.name} ${g}`);fx(r,'steal',null,p.name)}return}
  if(m.t==='roll'&&r.phase==='roll'){
   if(p.jail===2){const fine=500;p.jail=0;say(r,`${p.name} ออกจากคุก จ่าย ${fine}`);pay(r,i,fine);if(p.out)return next(r)}
   else if(p.jail===1){p.jail=2;say(r,`${p.name} หยุดพัก 1 ตา`);r.phase='end'}
@@ -127,13 +137,17 @@ function act(r,i,m){const p=r.players[i];if(!p)return;
  else if(m.t==='buy'&&r.phase==='offer')ask(r,'buy',p.pos);
  else if(m.t==='upgrade'&&r.phase==='upgrade'&&p.money>=B[p.pos].price*0.3)ask(r,'up',p.pos);
  else if(m.t==='mort'&&['roll','end'].includes(r.phase)&&r.own[m.s]?.p===i&&!r.own[m.s].m)ask(r,'mort',m.s);
- else if(m.t==='redeem'&&['roll','end'].includes(r.phase)&&r.own[m.s]?.p===i&&r.own[m.s].m&&p.money>=B[m.s].price*0.6){p.money-=B[m.s].price*0.6;r.own[m.s].m=false}
+ else if(m.t==='redeem'&&['roll','end'].includes(r.phase)&&r.own[m.s]?.p===i&&r.own[m.s].m&&p.money>=B[m.s].price*0.6){p.money-=B[m.s].price*0.6;r.own[m.s].m=false;fx(r,'redeem',m.s,p.name)}
  else if(m.t==='answer'&&r.phase==='quiz')answer(r,!!r.quiz.o[m.i]?.ok)
- else if(m.t==='take'&&r.phase==='choose'&&p.money>=price(p,p.pos)){p.money-=price(p,p.pos);r.own[p.pos]={p:i};r.phase='end';say(r,`${p.name} ซื้อ ${B[p.pos].n}`)}
- else if(m.t==='auction'&&r.phase==='choose'){r.auc={s:p.pos,bid:0,by:null,folded:[]};r.phase='auction'}
+ else if(m.t==='take'&&r.phase==='choose'){const s=p.pos,o=r.own[s],cost=o?rebuy(p,s):price(p,s);
+   if(p.money<cost||(o&&(!o.m||o.p===i)))return;p.money-=cost;r.phase='end';
+   if(o){const v=r.players[o.p];v.money+=cost-B[s].price/2;say(r,`${p.name} ซื้อ ${B[s].n} ต่อจาก ${v.name} ราคา ${cost}`);r.own[s]={p:i,lv:o.lv}}
+   else{r.own[s]={p:i};say(r,`${p.name} ซื้อ ${B[s].n}`)}
+   fx(r,'buy',s,p.name)}
+ else if(m.t==='auction'&&r.phase==='choose'&&!r.own[p.pos]){r.auc={s:p.pos,bid:0,by:null,folded:[]};r.phase='auction';fx(r,'auction',p.pos,p.name)}
  else if(m.t==='end'&&['end','offer','choose','upgrade'].includes(r.phase))next(r)}
 function send(r){for(const [key,ws] of r.socks){const you=r.players.findIndex(p=>p.key===key);
- ws.send(JSON.stringify({you,CH,B,phase:r.phase,turn:r.turn,own:r.own,log:r.log,n:r.n,trade:r.trade,minutes:r.minutes||90,ndice:r.ndice||2,diff:r.diff||2,dice:r.dice,seq:r.seq,auc:r.auc,deadline:r.deadline,
+ ws.send(JSON.stringify({you,CH,B,phase:r.phase,turn:r.turn,own:r.own,ev:r.ev,log:r.log,n:r.n,trade:r.trade,minutes:r.minutes||90,ndice:r.ndice||2,diff:r.diff||2,dice:r.dice,seq:r.seq,auc:r.auc,deadline:r.deadline,
  rank:r.phase==='over'?r.rank:null,why:r.why,quiz:r.quiz&&{ms:r.quiz.end-Date.now(),q:r.quiz.q,lv:r.quiz.lv,o:r.quiz.o.map(o=>o.t)},players:r.players.map(({key,...p},i)=>({...p,gems:gems(r,i),on:r.socks.has(key)}))}))}}
 const types={'/':['index.html','text/html'],'/bundle.js':['bundle.js','text/javascript'],'/logo.png':['logo.png','image/png'],'/bundle.css':['bundle.css','text/css']};
 const server=http.createServer((q,s)=>{const u=q.url.split('?')[0].replace(/^\/\.proxy/,'');

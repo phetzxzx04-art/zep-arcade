@@ -42,7 +42,7 @@ body,button,input{font-family:Mitr,sans-serif}
 .game{flex-wrap:wrap;align-content:flex-start;overflow:hidden;--s:min(100vw - 340px,100vh - 150px)}
 .c{font-size:calc(var(--s)/58);justify-content:flex-start;gap:2px;padding-top:2px;background:linear-gradient(160deg,#fffaf0,#ead9ad)}.c b{font-weight:600}.c>.ib{font-size:1.25em}.c:not(.land){background:linear-gradient(160deg,#f6d477,#b98314)}
 aside{max-height:calc(var(--s) + 36px)}
-.fx{position:fixed;inset:0;display:grid;place-items:center;pointer-events:none;z-index:9;background:#0008;animation:out 3.5s forwards}
+.fx{position:fixed;inset:0;display:grid;place-items:center;pointer-events:none;z-index:9;background:#0004;animation:out 3.5s forwards}
 .fx>div{text-align:center;padding:20px 40px;border:4px double #f3e6c4;border-radius:20px;background:radial-gradient(#360000,#000);box-shadow:0 0 60px var(--c);animation:card .7s}.fx>div>.ib{font-size:52px}.fx h2{margin:10px 0 0;font-size:34px}
 .fx i{position:absolute;top:-60px;animation:fall 1.8s ease-in forwards}.fx.gojail>div{animation:shake .5s 3}
 @keyframes card{from{transform:perspective(600px) rotateY(90deg) scale(.4)}}@keyframes fall{to{transform:translateY(110vh) rotate(540deg)}}@keyframes shake{25%{transform:translateX(-14px)}75%{transform:translateX(14px)}}@keyframes out{85%{opacity:1}to{opacity:0}}
@@ -134,4 +134,10 @@ details{font-size:.85em;cursor:pointer}
 #app .hist{display:flex;flex-direction:column;overflow:hidden}
 #app .hist>h3{flex:none}
 #app .hist>div{flex:1 1 0;min-height:0;max-height:none;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;padding-right:6px;scrollbar-width:thin;scrollbar-color:#d9a832 #1d0505}
+.sc::before{content:"";position:absolute;left:50%;top:50%;width:220vmax;height:220vmax;margin:-110vmax;background:repeating-conic-gradient(#fff3 0 4deg,transparent 4deg 15deg);-webkit-mask:radial-gradient(#000,transparent 60%);mask:radial-gradient(#000,transparent 60%);animation:rays 30s linear infinite}
+.sc::after{content:"";position:absolute;inset:0;box-shadow:inset 0 0 22vmin var(--a);animation:throb 2.4s ease-in-out infinite alternate}
+.sc.quiz::before,.sc.auction::before{animation-duration:10s}
+@keyframes rays{to{transform:rotate(360deg)}}@keyframes throb{from{opacity:.3}}
+#boom{position:fixed;inset:0;width:100%;height:100%;z-index:8;pointer-events:none}
+@media(prefers-reduced-motion:reduce){.sc::before,.sc::after{animation:none}}
 </style><div id="app"></div><script src="bundle.js"></script></html>
