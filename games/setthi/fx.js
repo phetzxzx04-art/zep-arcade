@@ -6,6 +6,7 @@ const K={
  upgrade:['#6ff2ff','#ffd34d','อัปเกรดเมือง!',['rays','pillars','sparks','ring'],3200],
  rent:['#ff3b3b','#ffb020','จ่ายค่าเช่า!',['vignette','ring','coins','bolts'],2800],
  bust:['#ff2a1a','#ff8a00','ล้มละลาย!!',['dark','meteors','cracks','fire','ring','shake'],4200],
+ forfeit:['#ff2a1a','#ffb020','ธนาคารยึดที่ดิน!',['dark','chains','coins','shake'],3600],
  out:['#ff2a1a','#888888','ออกจากเกม',['dark','cracks','fire','shake'],3600],
  mort:['#9aa6b8','#54607a','ติดจำนอง',['dark','chains','ring'],2800],
  redeem:['#7dffb0','#ffffff','ไถ่ถอนสำเร็จ!',['rays','sparks','ring'],2600],
@@ -22,7 +23,7 @@ const K={
  pick:['#b05cff','#ffd34d','ล้วงกระเป๋า!',['slashes','coins','burst'],2600],
  boost:['#ff3b2f','#ffe14d','เร่งเครื่อง!!',['speed','burst','flag','shake'],2800]};
 // เพิ่มชั้นพิเศษให้แต่ละเหตุการณ์ และเลือกลายพื้นหลัง WebGL (0 แสงดาว 1 คลื่นพลัง 2 เพลิง 3 สายฟ้า 4 วังวน 5 วาร์ป 6 หมอกเย็น)
-const MODE={buy:0,salary:0,win:0,redeem:0,upgrade:1,shield:1,right:1,bust:2,out:2,rent:3,bad:3,wrong:3,steal:3,pick:3,card:4,auction:4,boost:5,mort:6,jail:6};
+const MODE={buy:0,salary:0,win:0,redeem:0,upgrade:1,shield:1,right:1,bust:2,out:2,forfeit:2,rent:3,bad:3,wrong:3,steal:3,pick:3,card:4,auction:4,boost:5,mort:6,jail:6};
 for(const [k,v] of Object.entries({buy:['burst','bars2'],upgrade:['burst','bars2'],rent:['burst'],bust:['burst','bars2'],jail:['bars2'],mort:['burst'],card:['burst'],salary:['burst'],redeem:['burst'],steal:['burst'],bad:['burst'],auction:['burst','bars2'],shield:['burst']}))K[k][3].push(...v);
 let cv,x,raf,live=[],timers=[],W,H,M;
 const R=(a,b)=>a+Math.random()*(b-a),TAU=Math.PI*2,sprites={};
