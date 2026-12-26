@@ -147,4 +147,11 @@ details{font-size:.85em;cursor:pointer}
 #fxq{position:fixed;right:118px;bottom:8px;z-index:12;font-size:12px;padding:4px 10px}
 .trail{position:fixed;z-index:4;pointer-events:none;width:10px;height:10px;margin:-5px;border-radius:50%;background:#fff;box-shadow:0 0 10px 4px var(--p)}
 .step{position:fixed;z-index:4;pointer-events:none;border:3px solid var(--p);border-radius:50%;box-shadow:0 0 14px var(--p)}
+#spin{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:#0d0016e8;text-align:center;perspective:700px;--c:#d9a832}
+#spin h2,#spin p{margin:0;color:#ffe9a8;font-size:clamp(20px,4vw,34px)}#spin p{min-height:1.4em}
+#spin .reel{width:min(420px,86vw);height:min(280px,50vh);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:18px;border-radius:22px;border:6px solid #d9a832;background:linear-gradient(160deg,hsl(var(--h,280) 70% 45%),#240033);box-shadow:0 0 30px hsl(var(--h,280) 90% 60%),0 10px 0 #000}
+#spin .reel i{font-style:normal;font-size:clamp(48px,11vw,84px);line-height:1}#spin .reel b{color:#fff;font-size:clamp(18px,3.4vw,28px);text-shadow:0 2px 4px #000}
+#spin.done .reel{background:linear-gradient(160deg,var(--c),#160010);box-shadow:0 0 70px 14px var(--c),0 10px 0 #000}
+#spin.done.bad .reel,#spin.done.bust .reel{animation:quake .12s 8 .45s}@keyframes quake{25%{translate:-10px 3px}75%{translate:10px -3px}}
+.drawing #app .mid>p,.drawing #app .hist>div{visibility:hidden}
 </style><div id="app"></div><script src="bundle.js"></script></html>

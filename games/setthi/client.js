@@ -22,6 +22,27 @@ const CN=['บรูไน|มัสยิดโดมทอง','กัมพ�
 const SP={go:['house','#2f8f5a','รับเงินรอบใหม่','coin'],jail:['scale','#555','แวะเยี่ยมคุก','scale'],gojail:['scale','#555','ถูกส่งเข้าคุก','scale'],rest:['compass','#2f6fbf','พักผ่อนสบายใจ','compass'],card:['orb','#a0369a','','gem']};
 // ฉากเมือง: ตึกและท้องฟ้าต่างกันทุกช่อง
 function city(i,c){const r=n=>(i*37+n*53+i*n*11)%29;return `<svg class="city" viewBox="0 0 64 44" preserveAspectRatio="xMidYMax slice"><rect width="64" height="44" fill="${BAND[c]}"/><rect y="14" width="64" height="30" fill="#ffd9a0" opacity=".55"/><circle cx="${8+r(1)*1.7}" cy="9" r="5" fill="#fff6c9"/>${[0,1,2,3,4,5,6].map(k=>{const h=8+r(k)%19,x=k*9.5,y=40-h;return `<path d="M${x} 40V${y}${r(k+2)%3?'h8':'l4-5 4 5'}V40z" fill="#2a1a2e" opacity="${k%2?.75:.55}"/><path d="M${x+2} ${y+3}h1M${x+5} ${y+3}h1M${x+2} ${y+7}h1M${x+5} ${y+7}h1" stroke="#ffe27a"/>`}).join('')}<path d="${P2['l'+c]}" transform="translate(${i%2?30:6} 6) scale(1.5)" fill="#fff4d6" stroke="#360000" stroke-width=".7"/><path d="M0 39h64v5H0z" fill="${i%3?'#2f7d4f':'#2779a8'}"/></svg>`}
+// เสี่ยงดวง: วงล้อการ์ดหมุนแล้วค่อยเฉลย พร้อมเสียงตามผลที่ออก
+const SPIN=3900;let drawn;
+const tune=(notes,gap=.1,type='triangle',d=.25,v=.12)=>notes.forEach((f,i)=>f&&tone(f,d,i*gap,type,v));
+const LUCK={
+ jackpot:['#e8b923','coin',[()=>{tune([523,659,784,1047,784,1047,1319,1568],.09);noise(.8,6000,1500,.12,.3)},()=>{tune([784,784,784,1047,0,880,1047,1568],.11,'square',.2,.07);tune([1976,2349,2637,2349,2637,3136],.07,'sine',.12,.08)}]],
+ good:['#2f9f5a','gem',[()=>tune([988,1319],.09),()=>tune([659,880,1109],.1),()=>tune([523,784,1047],.08,'sine',.35),()=>tune([1175,880,1175,1760],.07,'square',.12,.06)]],
+ bad:['#c2303a','dice',[()=>tune([392,370,349,262],.25,'sawtooth',.3,.08),()=>tune([220,165],.3,'square',.45,.08),()=>{tune([330,247,196],.16,'sawtooth',.3,.08);noise(.5,600,60,.3,.4)}]],
+ bust:['#5a0000','scale',[()=>{noise(1.4,2500,30,.5);tune([196,185,175,110,55],.2,'sawtooth',.5,.12)}]],
+ jail:['#3b4a78','scale',[()=>tune([700,500,700,500,700,500],.18,'square',.17,.07),()=>{tune([147,139,131],.3,'sawtooth',.4,.12);noise(.25,3000,200,.4,.9)}]],
+ move:['#2f6fbf','compass',[()=>{noise(.7,200,5000,.2);tune([440,554,659,880,1109],.06,'sine',.15)},()=>tune([300,400,500,650,850,1100],.07,'square',.09,.07)]],
+ shield:['#168a99','orb',[()=>{tune([1568,1976,2349,3136],.08,'sine',.6,.09);noise(.6,8000,3000,.08)}]]};
+const luckOf=c=>c.shield?'shield':c.k==='bust'?'bust':c.k==='jail'?'jail':['fwd','back','go'].includes(c.k)?'move':c.v>=2000?'jackpot':c.v>0?'good':'bad';
+function spinStop(){spin.t?.forEach(clearTimeout);spin.t=[];document.getElementById('spin')?.remove();document.body.classList.remove('drawing')}
+function spin(c,list,delay){spinStop();document.body.classList.add('drawing');const later=(f,ms)=>spin.t.push(setTimeout(f,ms));
+ later(()=>{const e=document.createElement('div');e.id='spin';e.innerHTML=`<h2>${esc(c.n)} กำลังเสี่ยงดวง…</h2><div class="reel"><i></i><b></b></div><p></p>`;document.body.append(e);
+  const reel=e.querySelector('.reel'),name=reel.querySelector('b'),pic=reel.querySelector('i');let at=0,gap=70,k=0;const keys=Object.keys(P2).filter(x=>['coin','gem','orb','dice','compass','scale','house','deal'].includes(x));
+  while(at<2300){const n=k++;later(()=>{name.textContent=list[Math.random()*list.length|0];pic.innerHTML=ic(keys[n%keys.length]);reel.style.setProperty('--h',n*47%360);reel.animate([{transform:'rotateX(-80deg) scale(.9)'},{transform:'none'}],{duration:Math.min(160,70+n*7)});tone(500+n*55,.05,0,'square',.06)},at);at+=gap;gap*=1.11}
+  later(()=>{const [col,icon,songs]=LUCK[luckOf(c)];document.body.classList.remove('drawing');e.className='done '+luckOf(c);e.style.setProperty('--c',col);name.textContent=c.t;pic.innerHTML=ic(icon,col);
+   e.querySelector('h2').textContent=c.n+' ได้การ์ด';e.querySelector('p').textContent=c.shield?'หมอดูปัดเคราะห์ได้!':'';songs[Math.random()*songs.length|0]();
+   reel.animate([{transform:'scale(.6) rotate(-8deg)'},{transform:'scale(1.18) rotate(3deg)',offset:.6},{transform:'none'}],{duration:450})},at);
+  later(()=>e.remove(),at+1400)},delay)}
 function popup(x,i,title,lines,bad){document.querySelector('.fx')?.remove();const s=SP[x.type],o=title==='ได้โฉนดใหม่'&&S.own[i],b=o&&S.players[o.p],col=o?`hsl(${o.p*51},80%,55%)`:s?s[1]:BAND[x.c],e=document.createElement('div');
  e.className='fx '+(x.type==='gojail'||bad?'gojail':'');e.style.setProperty('--c',bad?'#e0262e':col);
  e.innerHTML=[...Array(20)].map((_,k)=>`<i style="left:${k*5}%;animation-delay:${Math.random()*.7}s">${ic(bad||k%2?'coin':'gem')}</i>`).join('')+`<div>${b?`<div class="buyer">${av(b.look)}<strong>${esc(b.name)}</strong><span>ซื้อ ${x.n} แล้ว!</span></div>`:''}${s?ic(s[0],col):city(i,x.c)}<h2>${x.n}</h2>${x.c>=0?`<small>${CN[x.c].split('|')[0]}</small>`:''}<p>${title}</p>${lines.map(l=>`<p class="amt ${l[1]<0?'neg':''}">${esc(l[0])} ${l[1]>0?'+':''}${l[1].toLocaleString()}</p>`).join('')}</div>`;
@@ -70,16 +91,17 @@ function arrange(){T.forEach((t,k)=>{if(!t||t.busy)return;const p=spot(k,t.at);i
 async function hop(k,i,fly,t){if(T[k]!==t)return;const a=t.el.style.transform;t.at=i;const p=spot(k,i);if(!p)return;const b=css(p),m=new DOMMatrix(a),d=fly?800:260;
  t.el.style.transform=b;t.el.animate([{transform:a},{transform:css({x:(m.e+p.x)/2,y:Math.min(m.f,p.y)-p.w*(fly?2.5:.6)})},{transform:b}],{duration:d,easing:'ease-in-out'});
  t.el.firstChild.animate([{scale:'1.1 .85'},{scale:'.92 1.12'},{scale:'1 1'}],{duration:d});trail(T,t,d,k);await wait(d);tone(fly?700:240,.05,0,'triangle',.07)}
-function walk(){const {players:P,turn,dice,seq}=S;let total=0;
+function walk(card){const {players:P,turn,dice,seq}=S;let total=0;walk.at=null;
  P.forEach((p,k)=>{let t=T[k];if(p.out){t?.el.remove();delete T[k];return}
   if(!t){const el=document.createElement('div');el.className='tok';el.innerHTML=`<div>${av(p.look)}</div><span>${esc(p.name)}</span>`;el.style.setProperty('--p',`hsl(${k*51},80%,55%)`);document.body.append(el);t=T[k]={el,at:p.pos,to:p.pos,q:Promise.resolve(),busy:0}}
-  t.el.classList.toggle('turn',k===turn);if(t.to===p.pos)return;
+  t.el.classList.toggle('turn',k===turn);const lucky=card&&card.by===k;if(t.to===p.pos&&!lucky)return;
   const path=[];let at=t.to;const go=n=>{while(n--){at=(at+1)%36;path.push([at])}};
-  if(seq!==prev.seq&&prev.seq!==undefined){go(dice.length?dice.reduce((a,b)=>a+b):S.steps);if((p.pos-at+28)%36===3)go(3)}
+  if(seq!==prev.seq&&prev.seq!==undefined){go(dice.length?dice.reduce((a,b)=>a+b):S.steps);}
+  if(lucky){walk.at=path.length*265;path.push(['w',SPIN]);at=card.s;if(card.k==='fwd'&&!card.shield)go(card.v)}
   if(at!==p.pos)path.push([p.pos,1]);
-  t.to=p.pos;total=Math.max(total,path.reduce((n,s)=>n+(s[1]?800:265),0));
+  t.to=p.pos;total=Math.max(total,path.reduce((n,s)=>n+(s[0]==='w'?s[1]:s[1]?800:265),0));
   t.busy++;document.body.classList.add('moving');
-  t.q=t.q.then(async()=>{t.el.classList.add('walking');for(const [i,f] of path)await hop(k,i,f,t);t.el.classList.remove('walking');t.busy--;if(!T.some(t=>t?.busy))document.body.classList.remove('moving');arrange()})});
+  t.q=t.q.then(async()=>{t.el.classList.add('walking');for(const [i,f] of path)await(i==='w'?wait(f):hop(k,i,f,t));t.el.classList.remove('walking');t.busy--;if(!T.some(t=>t?.busy))document.body.classList.remove('moving');arrange()})});
  arrange();return total}
 function clearTok(){T.forEach(t=>t?.el.remove());T.length=0;document.body.classList.remove('moving')}
 // ฉากหลังตามเหตุการณ์ [สี1, สี2, ไอคอน, ป้าย]
@@ -101,9 +123,9 @@ const left=()=>`เหลือ ${Math.max(0,Math.ceil((S.deadline-Date.now())/6
 setInterval(()=>{const q=document.getElementById('qs');if(q)q.textContent=Math.max(0,Math.ceil((draw.qEnd-Date.now())/1000))},250);
 setInterval(()=>{const e=document.getElementById('left');if(e)e.textContent=left()},5000);
 function draw(){const {B,CH,players:P,you,phase,own,turn}=S,me=P[you],mine=turn===you;if(!me)return;
- if(S.seq&&S.seq!==prev.seq&&prev.seq!==undefined&&S.dice.length)sfx.dice();else if(prev.money!==undefined&&me.money!==prev.money)sfx.coin();
+ if(S.seq&&S.seq!==prev.seq&&prev.seq!==undefined&&S.dice.length)sfx.dice();else if(!(S.card&&S.card.id>drawn)&&prev.money!==undefined&&me.money!==prev.money)sfx.coin();
  const skills=`<div class="skills">${CH.map((c,k)=>`<div class="${me.ch===k?'mine':''}"><b>${c[0]}</b>${ic(c[1])}<small>${c[2]}</small></div>`).join('')}</div>`;
- if(phase==='lobby'){seen=0;clearBoom();clearTok();clearTimeout(draw.m);clearTimeout(popup.t);document.querySelector('.fx')?.remove();scene('');
+ if(phase==='lobby'){seen=0;drawn=0;spinStop();clearBoom();clearTok();clearTimeout(draw.m);clearTimeout(popup.t);document.querySelector('.fx')?.remove();scene('');
   if(!$.querySelector('.lobby:not(.over)'))$.innerHTML=`<div class="lobby">${skills}${logo}<section class="dress"><h2>แต่งตัวละคร</h2><div class="big"></div><button data-t="rand">สุ่มชุด</button><div class="tabs"></div><div class="opts"></div></section><section><h2 id="cnt"></h2><div class="seats"></div><div id="go"></div></section></div>`;
   const set=(q,h)=>{const e=$.querySelector(q);if(e._h!==h)e.innerHTML=e._h=h};
   const part=PARTS[draw.tab||0],mine_=me.look[part.k]||0;
@@ -113,7 +135,7 @@ function draw(){const {B,CH,players:P,you,phase,own,turn}=S,me=P[you],mine=turn=
   set('#cnt',`ที่โต๊ะ ${P.length}/7`);set('.seats',P.map(p=>`<figure>${av(p.look)}<figcaption>${esc(p.name)}</figcaption></figure>`).join(''));
   const opt=(t,list,cur)=>you===0?list.map(([v,l])=>`<button class="sw ${v===cur?'on':''}" data-t="${t}" data-v="${v}">${l}</button>`).join(''):list.find(x=>x[0]===cur)[1];
   set('#go',`<p>ลูกเต๋า ${opt('ndice',[[1,'1 ลูก'],[2,'2 ลูก']],S.ndice)}</p><p>ความยาก ${opt('diff',[[1,'ง่าย'],[2,'ปานกลาง'],[3,'ยาก']],S.diff)}</p><p>เวลาเล่น ${you===0?[30,45,60,90,120].map(v=>`<button class="sw ${v===S.minutes?'on':''}" data-t="mins" data-v="${v}">${v}</button>`).join(''):S.minutes} นาที</p>`+(you===0?btn('start','สุ่มตัวละครและเริ่มเกม','',P.length<2):'<p>รอหัวโต๊ะเริ่มเกม</p>'));fit();prev={pos:[]};return}
- if(phase==='over'&&S.rank){clearTok();clearTimeout(popup.t);document.querySelector('.fx')?.remove();scene('win');events(0);const n=v=>v.toLocaleString();
+ if(phase==='over'&&S.rank){spinStop();clearTok();clearTimeout(popup.t);document.querySelector('.fx')?.remove();scene('win');events(0);const n=v=>v.toLocaleString();
   $.innerHTML=`<div class="lobby over"><section class="score"><h2>สรุปอันดับ</h2><p>จบเกมเพราะ${S.why}</p><div class="podium">${[1,0,2].filter(i=>S.rank[i]).map(i=>{const p=S.rank[i];return `<div class="p${i}">${av(p.look)}<b>${esc(p.name)}</b><span>${i+1}</span></div>`}).join('')}</div><table><tr>${['อันดับ','ผู้เล่น','อาชีพ','เพชร','เงิน','โฉนด','อัปเกรด','มูลค่าที่ดิน','ค่าเช่าที่เก็บได้','ตอบถูก/ผิด'].map(t=>`<th>${t}</th>`).join('')}</tr>${S.rank.map((p,i)=>`<tr><td>${i+1}</td><td>${esc(p.name)}${p.out?' (ล้มละลาย)':''}</td><td>${CH[p.ch][0]}</td><td>${p.gems}</td><td>${n(p.money)}</td><td>${p.deeds}</td><td>${p.ups}</td><td>${n(p.value)}</td><td>${n(p.rent)}</td><td>${p.ok}/${p.no}</td></tr>`).join('')}</table>${btn('again','เล่นใหม่')}</section></div>`;fit();prev={pos:[]};return}
  const cells=B.map((x,i)=>{const o=own[i],[r,c]=xy(i);return `<div ${o&&o.p!==you?`data-t="pick" data-v="${i}"`:''} class="c ${x.type} ${o?'sold':''} ${o?.m?'mort':''}" style="grid-area:${r}/${c};--b:${BAND[x.c]||'#360000'};${o?`--o:hsl(${o.p*51},75%,45%)`:''}">${o?`<u></u><mark>${'★'.repeat(o.lv||0)}${esc(P[o.p].name)}</mark>`:''}<b>${x.n}</b>${x.price?city(i,x.c):''}${x.price?`<small>${o?.m?'จำนอง':x.price} ${ic('gem')}${gemOf(x,o)}</small>`:ic(SP[x.type][0])}</div>`}).join('');
  let a;const p=P[turn];
@@ -146,7 +168,7 @@ function draw(){const {B,CH,players:P,you,phase,own,turn}=S,me=P[you],mine=turn=
  $.innerHTML=`<div class="game">${skills}${hist}<div class="stage"><div class="board">${cells}<div class="mid"><img src="logo.png" alt="ZEP"><div>${S.dice.map(n=>die(n,S.seq!==prev.seq)).join('')}</div><div class="act ${prev.phase!==phase+turn?'pop':''}">${a}</div><p>${esc(S.log[0]||'')}</p></div></div></div>
  <aside><section>${you===0?btn('tolobby',draw.ask?'แตะอีกครั้งเพื่อยืนยัน':'กลับห้องรอ'):''}${P.map((p,i)=>`<div class="pl ${i===turn?'now':''} ${p.out?'out':''}" style="border-color:hsl(${i*51},75%,45%)">${av(p.look)}<div><b>${esc(p.name)}</b> ${CH[p.ch][0]}<br>${p.out?'แพ้แล้ว':p.money.toLocaleString()+' บาท '+ic('gem')+p.gems+(p.debt?' · หนี้ '+p.debt.toLocaleString():'')}</div></div>`).join('')}<div class="clock">${you===0?btn('time','−10',-10):''}<span id="left">${left()}</span>${you===0?btn('time','+10',10):''}</div></section>
  <section class="box"><h3>โฉนดของฉัน</h3><div class="deeds ${Object.values(own).filter(o=>o.p===you).length>4?'many':''}">${deeds||'ยังไม่มีโฉนด'}</div></section></aside></div>`;
- fit();$.querySelector('.hist div').scrollTop=sc;$.querySelector('.deeds').scrollTop=dsc;const ms=walk();effects(ms);events(ms);clearTimeout(draw.m);draw.m=setTimeout(mood,ms);prev={seq:S.seq||0,money:me.money,phase:phase+turn,turn,pos:P.map(p=>p.pos),cash:P.map(p=>p.money),own:structuredClone(own)}}
+ fit();$.querySelector('.hist div').scrollTop=sc;$.querySelector('.deeds').scrollTop=dsc;const card=S.card&&S.card.id>drawn?S.card:null;if(S.card||drawn===undefined)drawn=S.card?.id||0;let ms=walk(card);if(card){const at=walk.at??ms;spin(card,S.cards,at);if(walk.at==null)ms+=SPIN;else ms=Math.max(ms,at+SPIN)}effects(ms);events(ms);clearTimeout(draw.m);draw.m=setTimeout(mood,ms);prev={seq:S.seq||0,money:me.money,phase:phase+turn,turn,pos:P.map(p=>p.pos),cash:P.map(p=>p.money),own:structuredClone(own)}}
 $.onclick=e=>{const b=e.target.closest('[data-t]');if(!b||ws?.readyState!==1||b.dataset.t==='boot')return;sfx.tap();const t=b.dataset.t,v=+b.dataset.v;
  if(t==='tolobby'&&!draw.ask){draw.ask=1;b.textContent='แตะอีกครั้งเพื่อยืนยัน';setTimeout(()=>{draw.ask=0;if(S.phase!=='lobby')draw()},3000);return}
  draw.ask=0;

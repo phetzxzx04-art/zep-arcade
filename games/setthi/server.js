@@ -1,5 +1,6 @@
 import http from 'http'; import fs from 'fs'; import {WebSocketServer} from 'ws';
 import {relayVoice} from './voice-server.js';
+import MORE from './questions.js';
 const CH=[['พ่อค้า','bag','ซื้อที่ดินถูกลง 20% · กู้ธนาคาร 2,000 ได้รอบละครั้ง'],['เจ้าสัว','coin','ค่าเช่าเพิ่ม 25% · มีคนตกที่ดิน รับโบนัส 300'],['นักเดินทาง','compass','ผ่านจุดเริ่มต้นรับ 3,000 · เลือกเดิน 1–3 ช่องแทนทอยได้รอบละครั้ง'],['โจร','thief','ขโมยเงิน 20% ได้ 2 ครั้ง และเดินผ่านใครได้คนละ 100'],['นักปราชญ์','book','ตัดตัวเลือกผิด 1 ข้อ · ตอบผิดได้แก้ตัว 1 ครั้งด้วยคำถามใหม่'],['หมอดู','orb','ไม่โดนการ์ดเสียเงินและการ์ดล้มละลาย'],['นักแข่ง','race','วนครบ 1 รอบแล้ว ทอยเพิ่มได้รอบละ 1 ครั้ง']];
 // ประเทศ, 2 เมือง, คำถาม, ตัวเลือก (ข้อแรกถูก)
 const C=[['บรูไน','บันดาร์เสรีเบกาวัน','เซเรีย','สกุลเงินของบรูไนคือ','ดอลลาร์','ริงกิต','เปโซ'],
@@ -33,11 +34,17 @@ const lands=C.flatMap((c,k)=>[0,1].map(j=>({n:c[j+1],c:k,price:1000+k*240+j*100,
 const B=[];let li=0;
 for(let i=0;i<36;i++){const x={0:['go','จุดเริ่มต้น'],9:['jail','คุก'],18:['rest','จุดพัก'],27:['gojail','ไปเข้าคุก'],4:['card','ดวงนำโชค'],13:['card','เสี่ยงดวง'],22:['card','ดวงนำโชค'],31:['card','เสี่ยงดวง']}[i];
  B.push(x?{type:x[0],n:x[1]}:{type:'land',...lands[li++]});}
-const CARDS=[['ถูกรางวัล รับ 2,000',2000],['ขายของดี รับ 1,000',1000],['ได้โบนัส รับ 500',500],['ค่าซ่อมบ้าน จ่าย 1,000',-1000],['ค่ารักษาพยาบาล จ่าย 500',-500],['ภาษีที่ดิน จ่าย 1,500',-1500],['กลับจุดเริ่มต้น',0,'go'],['ไปเข้าคุก',0,'jail'],['เดินหน้า 3 ช่อง',0,'fwd'],['ทำบุญ จ่าย 300',-300],['เงินปันผล รับ 800',800],['ล้มละลาย ที่ดินแพงสุด 1 แปลงหายไป',0,'bust']];
+const CARDS=[['ถูกรางวัล รับ 2,000',2000],['ขายของดี รับ 1,000',1000],['ได้โบนัส รับ 500',500],['ค่าซ่อมบ้าน จ่าย 1,000',-1000],['ค่ารักษาพยาบาล จ่าย 500',-500],['ภาษีที่ดิน จ่าย 1,500',-1500],['กลับจุดเริ่มต้น',0,'go'],['ไปเข้าคุก',0,'jail'],['เดินหน้า 3 ช่อง',3,'fwd'],['ทำบุญ จ่าย 300',-300],['เงินปันผล รับ 800',800],['ล้มละลาย ที่ดินแพงสุด 1 แปลงหายไป',0,'bust'],
+ ['แจ็กพอตใหญ่ รับ 3,000',3000],['เก็บเงินได้ข้างทาง รับ 200',200],['โดนใบสั่ง จ่าย 200',-200],['รถเสียกลางทาง จ่าย 2,000',-2000],
+ ['วันเกิดคุณ รับจากทุกคน คนละ 200',200,'all'],['เลี้ยงข้าวทั้งวง จ่ายทุกคน คนละ 200',-200,'all'],
+ ['ผลผลิตงาม รับ 300 ต่อที่ดิน 1 แปลง',300,'per'],['ซ่อมถนน จ่าย 200 ต่อที่ดิน 1 แปลง',-200,'per'],
+ ['เดินหน้า 1 ช่อง',1,'fwd'],['ถอยหลัง 3 ช่อง',0,'back']];
+// เติมคำถามรายเมืองเข้าคลังของประเทศนั้น (q[4]=ระดับ, q[5]=เมือง)
+{let city,lv;for(const l of MORE.split('\n')){if(!l||l.startsWith('//'))continue;if(l[0]==='@')city=l.slice(1);else if(l[0]==='#')lv=l.slice(1);else QS[C.findIndex(c=>c[1]===city||c[2]===city)].push([...l.split('|'),lv,city])}}
 const rnd=n=>Math.random()*n|0, shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
 const newRoom=()=>({players:[],socks:new Map(),phase:'lobby',turn:0,own:{},log:[],dice:[]});
 const R=newRoom();let emptyAt=0;
-function reset(r,keep){Object.assign(r,{ev:[],phase:'lobby',turn:0,own:{},log:[],n:0,dice:[],quiz:null,auc:null,trade:null,players:keep.map(({key,name,look})=>({key,name,look,money:15000,pos:0,jail:0,ch:null}))})}
+function reset(r,keep){Object.assign(r,{card:null,ev:[],phase:'lobby',turn:0,own:{},log:[],n:0,dice:[],quiz:null,auc:null,trade:null,players:keep.map(({key,name,look})=>({key,name,look,money:15000,pos:0,jail:0,ch:null}))})}
 const look=a=>[12,10,12,6,2,12,8,10,8].map((n,i)=>{const v=a?.[i]|0;return v>=0&&v<n?v:0});
 const say=(r,m)=>{r.log.unshift(m);r.n=(r.n||0)+1;r.log.length=Math.min(r.log.length,100)};
 // เหตุการณ์สำหรับเอฟเฟคฝั่งหน้าจอ
@@ -67,14 +74,16 @@ function land(r,depth=0){const i=r.turn,p=cur(r),s=p.pos,x=B[s];if(p.out)return 
   if(!o||(o.m&&o.p!==i))r.phase='offer';
   else if(o.p===i&&!o.m&&(o.lv||0)<2)r.phase='upgrade';
   else if(o.p!==i&&!o.m){let rent=x.price*0.3*(1+(o.lv||0));if(r.players[o.p].ch===1)rent*=1.25;rent=Math.round(rent/10)*10;say(r,`${p.name} จ่ายค่าเช่า ${rent} ให้ ${r.players[o.p].name}`);stat(r.players[o.p]).rent+=Math.min(rent,Math.max(0,p.money));fx(r,'rent',s,p.name);if(r.players[o.p].ch===1){r.players[o.p].money+=300;say(r,`${r.players[o.p].name} รับโบนัสเจ้าสัว +300`)}pay(r,i,rent,o.p)}}
- else if(x.type==='card'){const [t,v,k]=CARDS[rnd(CARDS.length)];say(r,`${p.name} เปิดการ์ด: ${t}`);
+ else if(x.type==='card'){const [t,v,k]=CARDS[rnd(CARDS.length)];r.card={id:++eid,by:i,s,t,v,k,n:p.name,shield:p.ch===5&&(v<0||k==='bust')};say(r,`${p.name} เปิดการ์ด: ${t}`);
   if(p.ch===5&&(v<0||k==='bust')){say(r,'หมอดูปัดเคราะห์ได้');fx(r,'shield',s,p.name);return}
   fx(r,k==='jail'?'jail':v<0?'bad':'card',s,p.name);
   if(k==='bust')seize(r,i);
   else if(k==='jail'){p.pos=9;p.jail=1}
   else if(k==='go'){p.pos=0;salary(r,p)}
-  else if(k==='fwd'&&!depth){move(r,p,3);land(r,1)}
-  else if(v<0)pay(r,i,-v);else p.money+=v}
+  else if(k==='fwd'){if(!depth){move(r,p,v);return land(r,1)}}
+  else if(k==='back'){if(!depth){p.pos=(p.pos+33)%36;return land(r,1)}}
+  else if(k==='all'){for(let j=0;j<r.players.length;j++){if(p.out||r.phase==='over')break;if(j===i||r.players[j].out)continue;if(v>0)pay(r,j,v,i);else pay(r,i,-v,j)}}
+  else{const amt=k==='per'?v*owned(r,i).length:v;if(amt<0)pay(r,i,-amt);else p.money+=amt}}
  if(p.out)next(r)}
 function salary(r,p){p.laps=(p.laps||0)+1;const pick=a=>a[rnd(a.length)],cash=[500,1000,1500,2000,3000];let v=pick([...cash,'X2']),x=1;
  if(v==='X2'){x=2;v=pick(cash)}
@@ -91,8 +100,8 @@ const move=(r,p,n)=>{pickpocket(r,p,n);if(p.pos+n>=36)salary(r,p);p.pos=(p.pos+n
 // เพชร: ติดจำนองไม่นับ, อัปเกรดได้เพิ่มระดับละ 1
 const gems=(r,i)=>owned(r,i).reduce((t,s)=>t+(r.own[s].m?0:B[s].gem+(r.own[s].lv||0)),0);
 function ask(r,kind,s,retry){const back=retry?retry.back:r.phase;const used=r.used||=new Set(),lv=r.diff||2,same=a=>a.filter(q=>+q[4]===lv),fresh=a=>a.filter(q=>!used.has(q[0]));
- // ใช้คำถามของประเทศนั้นในระดับที่ตั้งไว้ก่อน ถ้าหมดจึงยืมข้อระดับเดียวกันจากประเทศอื่น
- let left=fresh(same(QS[B[s].c]));if(!left.length)left=fresh(same(QS.flat()));if(!left.length){same(QS.flat()).forEach(q=>used.delete(q[0]));left=same(QS.flat()).filter(q=>q[0]!==r.lastQ)}
+ // ใช้คำถามของเมืองนั้นกับคำถามทั่วไปของประเทศก่อน แล้วอีกเมืองในประเทศเดียวกัน ถ้าหมดจึงยืมข้อระดับเดียวกันจากประเทศอื่น
+ const nat=fresh(same(QS[B[s].c]));let left=nat.filter(q=>!q[5]||q[5]===B[s].n);if(!left.length)left=nat;if(!left.length)left=fresh(same(QS.flat()));if(!left.length){same(QS.flat()).forEach(q=>used.delete(q[0]));left=same(QS.flat()).filter(q=>q[0]!==r.lastQ)}
   const q=left[rnd(left.length)];used.add(r.lastQ=q[0]);let o=q.slice(1,4).map((t,k)=>({t,ok:k===0}));if(cur(r).ch===4)o.splice(1+rnd(2),1);r.quiz={kind,s,q:q[0],lv:+q[4],o:shuffle(o),back,retry:!!retry,end:Date.now()+30e3};r.phase='quiz';
  const z=r.quiz;setTimeout(()=>{if(r.quiz===z){answer(r,false,true);send(r)}},30e3)}
 // ตอบคำถาม (หมดเวลา = ตอบผิด) แล้วผู้เล่นยังต้องกดจบตาเอง
@@ -164,7 +173,7 @@ function act(r,i,m){const p=r.players[i];if(!p)return;
  else if(m.t==='auction'&&r.phase==='choose'&&!r.own[p.pos]){r.auc={s:p.pos,bid:0,by:null,folded:[]};r.phase='auction';fx(r,'auction',p.pos,p.name)}
  else if(m.t==='end'&&['end','offer','choose','upgrade'].includes(r.phase))next(r)}
 function send(r){for(const [key,ws] of r.socks){const you=r.players.findIndex(p=>p.key===key);
- ws.send(JSON.stringify({you,CH,B,phase:r.phase,turn:r.turn,own:r.own,ev:r.ev,log:r.log,n:r.n,trade:r.trade,minutes:r.minutes||90,ndice:r.ndice||2,diff:r.diff||2,dice:r.dice,steps:r.steps,seq:r.seq,auc:r.auc,deadline:r.deadline,
+ ws.send(JSON.stringify({you,CH,B,phase:r.phase,turn:r.turn,own:r.own,ev:r.ev,card:r.card,cards:CARDS.map(c=>c[0]),log:r.log,n:r.n,trade:r.trade,minutes:r.minutes||90,ndice:r.ndice||2,diff:r.diff||2,dice:r.dice,steps:r.steps,seq:r.seq,auc:r.auc,deadline:r.deadline,
  rank:r.phase==='over'?r.rank:null,why:r.why,quiz:r.quiz&&{ms:r.quiz.end-Date.now(),q:r.quiz.q,lv:r.quiz.lv,o:r.quiz.o.map(o=>o.t)},players:r.players.map(({key,...p},i)=>({...p,gems:gems(r,i),on:r.socks.has(key)}))}))}}
 const types={'/':['index.html','text/html'],'/bundle.js':['bundle.js','text/javascript'],'/logo.png':['logo.png','image/png'],'/bundle.css':['bundle.css','text/css']};
 const server=http.createServer((q,s)=>{const u=q.url.split('?')[0].replace(/^\/\.proxy/,'');
